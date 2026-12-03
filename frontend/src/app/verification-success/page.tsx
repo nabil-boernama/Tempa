@@ -1,59 +1,22 @@
 import Link from "next/link";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 
+// Figma 7 "Verification Success".
 export default function VerificationSuccessPage() {
   return (
-    <main className="verification-success-page">
-      <section className="verification-success-welcome">
-        <Link href="/" className="verification-success-brand">
-          TEMPA.
-        </Link>
-      </section>
+    <AuthLayout>
+      <AuthHeading
+        title="Email Berhasil Diverifikasi!"
+        description="Akun Tempa kamu sudah siap dipakai."
+        icon={
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/auth/circle-check.svg" alt="" width={44} height={44} />
+        }
+      />
 
-      <section className="verification-success-form-section">
-        <div className="verification-success-content">
-          <header className="verification-success-heading">
-            <div
-              className="verification-success-icon"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 48 48"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <circle
-                  cx="24"
-                  cy="24"
-                  r="15"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-                <path
-                  d="M17.5 24.5L22 29L30.5 19.5"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-
-            <div className="verification-success-copy">
-              <h1>Email Verified Successfully!</h1>
-              <p>
-                Your TEMPA. account is now ready to use.
-              </p>
-            </div>
-          </header>
-
-          <Link
-            href="/login"
-            className="verification-success-button"
-          >
-            Continue to Sign In
-          </Link>
-        </div>
-      </section>
-    </main>
+      <Link href="/login" className="auth-submit auth-spaced-action">
+        Lanjut ke halaman Masuk
+      </Link>
+    </AuthLayout>
   );
 }

@@ -1,0 +1,505 @@
+/* Halaman akun (Figma 2–7: masuk, daftar, lupa/atur ulang kata sandi, verifikasi email).
+   Semua kelas berprefiks auth- dan hanya dipakai di sini. Ukuran mengikuti frame 1512×982. */
+
+.auth-page {
+  --auth-primary: #4969d8;
+  --auth-primary-hover: #3e5fc8;
+  --auth-heading: #1d2939;
+  --auth-text: #344054;
+  --auth-muted: #667085;
+  --auth-placeholder: #98a2b3;
+  --auth-border: #d0d5dd;
+  --auth-radius: 8px;
+
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #ffffff;
+  font-family: var(--font-primary);
+}
+
+/* Panel biru kiri */
+.auth-panel {
+  display: flex;
+  flex: 0 0 min(600px, 40%);
+  flex-direction: column;
+  padding: 68px 64px;
+  background: var(--auth-primary);
+  color: #ffffff;
+}
+
+.auth-logo {
+  display: inline-flex;
+  align-self: flex-start;
+  border-radius: 6px;
+}
+
+.auth-logo:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.auth-logo .tempa-logo {
+  display: flex;
+}
+
+/* Figma memakai "Tempa · Logo Putih" di atas biru: logo resmi diputihkan. */
+.auth-logo img {
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
+.auth-welcome {
+  margin-top: clamp(64px, calc(35.6vh - 106px), 244px);
+}
+
+.auth-welcome h1 {
+  margin: 0 0 16px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.auth-welcome p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 30px;
+}
+
+/* Area konten kanan */
+.auth-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: clamp(48px, 24.4vh, 240px) 32px 64px clamp(32px, 22vw, 200px);
+}
+
+.auth-content {
+  width: 100%;
+  max-width: 600px;
+  color: var(--auth-text);
+}
+
+/* Blok selain judul selebar kolom form Figma (420px). */
+.auth-content > :not(.auth-heading) {
+  max-width: 420px;
+}
+
+/* Judul */
+.auth-heading {
+  margin-bottom: 29px;
+}
+
+.auth-heading h1,
+.auth-heading h2 {
+  margin: 0;
+  color: var(--auth-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 39px;
+}
+
+.auth-heading p {
+  margin: 11px 0 0;
+  color: var(--auth-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Judul berikon (Figma 6–7): kotak 80px digeser ke kiri supaya teks sejajar kolom form. */
+.auth-heading-with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 25px;
+  margin-left: -105px;
+}
+
+.auth-heading-icon {
+  display: grid;
+  flex: 0 0 80px;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 16px;
+  background: #eaf0ff;
+}
+
+.auth-heading-icon img {
+  display: block;
+}
+
+.auth-heading-copy {
+  min-width: 0;
+}
+
+/* Form */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-field label {
+  color: var(--auth-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 17px;
+}
+
+.auth-input-wrap {
+  position: relative;
+}
+
+.auth-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  background: #ffffff;
+  color: var(--auth-heading);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.auth-input-wrap input {
+  padding-right: 52px;
+}
+
+.auth-field input::placeholder {
+  color: var(--auth-placeholder);
+}
+
+.auth-field input:focus {
+  border-color: var(--auth-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(73, 105, 216, 0.16);
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--auth-placeholder);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.auth-password-toggle:hover {
+  color: var(--auth-text);
+}
+
+.auth-password-toggle:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 1px;
+}
+
+.auth-password-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ingat saya + lupa kata sandi */
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 11px;
+}
+
+.auth-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #475467;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auth-remember input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--auth-primary);
+  cursor: pointer;
+}
+
+.auth-link {
+  border-radius: 4px;
+  color: var(--auth-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-link:focus-visible,
+.auth-text-link:focus-visible,
+.auth-prompt a:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 2px;
+}
+
+/* Tombol utama */
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 50px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--auth-radius);
+  background: var(--auth-primary);
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: var(--auth-primary-hover);
+}
+
+.auth-submit:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 2px;
+}
+
+.auth-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.auth-options + .auth-submit {
+  margin-top: 20px;
+}
+
+.auth-submit-spaced {
+  margin-top: 22px;
+}
+
+/* Pesan hasil/galat di bawah tombol */
+.auth-message {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-message.error {
+  color: #d92d20;
+}
+
+.auth-message.success {
+  color: #039855;
+}
+
+/* Tautan teks di bawah tombol */
+.auth-prompt {
+  margin: 11px 0 0;
+  color: var(--auth-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.auth-prompt a {
+  border-radius: 4px;
+  color: var(--auth-primary);
+  text-decoration: none;
+}
+
+.auth-prompt a:hover {
+  text-decoration: underline;
+}
+
+.auth-text-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 11px;
+}
+
+.auth-text-link {
+  border-radius: 4px;
+  color: var(--auth-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-text-link:hover {
+  text-decoration: underline;
+}
+
+/* Tombol Google (komponen bersama) di dalam halaman akun */
+.auth-content .auth-divider {
+  margin: 20px 0 14px;
+  color: var(--auth-muted);
+}
+
+.auth-content .google-button {
+  min-height: 44px;
+}
+
+/* Verifikasi email (Figma 6) */
+.auth-email {
+  margin: 57px 0 0;
+  color: var(--auth-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.auth-help {
+  margin: 78px 0 0;
+  color: var(--auth-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-help + .auth-submit {
+  margin-top: 18px;
+}
+
+.auth-email + .auth-help {
+  margin-top: 78px;
+}
+
+/* Tombol pada layar tanpa form (Figma 6–7) berada lebih rendah. */
+.auth-spaced-action {
+  margin-top: 190px;
+}
+
+/* Layar sedang: panel biru menyempit, ikon judul tidak digeser keluar kolom. */
+@media (max-width: 1100px) {
+  .auth-panel {
+    padding: 48px 40px;
+  }
+
+  .auth-heading-with-icon {
+    margin-left: 0;
+  }
+}
+
+/* Ponsel: panel biru menjadi header ringkas di atas konten. */
+@media (max-width: 860px) {
+  .auth-page {
+    flex-direction: column;
+  }
+
+  .auth-panel {
+    flex: 0 0 auto;
+    padding: 24px 20px 28px;
+  }
+
+  .auth-welcome {
+    margin-top: 24px;
+  }
+
+  .auth-welcome h1 {
+    margin-bottom: 8px;
+    font-size: 28px;
+  }
+
+  .auth-welcome p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .auth-main {
+    padding: 32px 20px 48px;
+  }
+
+  .auth-content,
+  .auth-content > :not(.auth-heading) {
+    max-width: 420px;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .auth-content {
+    max-width: 420px;
+  }
+
+  .auth-heading h1,
+  .auth-heading h2 {
+    font-size: 26px;
+    line-height: 1.25;
+  }
+
+  .auth-heading-with-icon {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .auth-heading-icon {
+    flex-basis: auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+  }
+
+  .auth-heading-icon img {
+    width: 38px;
+    height: 38px;
+  }
+
+  .auth-email {
+    margin-top: 28px;
+  }
+
+  .auth-email + .auth-help,
+  .auth-help {
+    margin-top: 28px;
+  }
+
+  .auth-spaced-action {
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-options {
+    flex-wrap: wrap;
+  }
+}

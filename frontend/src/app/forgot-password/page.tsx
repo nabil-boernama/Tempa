@@ -2,10 +2,11 @@
 
 import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
-import "@/components/auth-email/auth-email.css";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { ApiError } from "@/lib/api";
 import { requestPasswordReset } from "@/lib/auth";
 
+// Figma 4 "Forgot Password".
 export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error">("success");
@@ -26,9 +27,8 @@ export default function ForgotPasswordPage() {
       );
       setMessageType("success");
     } catch (error) {
-      setMessage(
-        error instanceof ApiError ? error.message : "Permintaan gagal. Coba lagi.",
-      );
+      // Termasuk 503 saat SMTP belum dikonfigurasi: pesan dari backend ditampilkan apa adanya.
+      setMessage(error instanceof ApiError ? error.message : "Permintaan gagal. Coba lagi.");
       setMessageType("error");
     } finally {
       setSubmitting(false);
@@ -36,57 +36,41 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="forgot-page">
-      {/* Left Panel */}
-      <section className="forgot-welcome">
-        <Link href="/" className="forgot-brand">
-          TEMPA.
-        </Link>
-      </section>
+    <AuthLayout>
+      <AuthHeading
+        title="Lupa kata sandi?"
+        description="Masukkan alamat email kamu dan kami akan mengirim tautan untuk mengatur ulang kata sandi."
+      />
 
-      {/* Right Panel */}
-      <section className="forgot-form-section">
-        <div className="forgot-content">
-          <header className="forgot-heading">
-            <h1>Forgot your password?</h1>
-            <p>
-              Enter your email address and we’ll send you a link to reset
-              your password.
-            </p>
-          </header>
-
-          <form className="forgot-form" onSubmit={(event) => void handleSubmit(event)}>
-            <div className="login-field">
-              <label htmlFor="email">Email Address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="Enter your email address"
-                autoComplete="email"
-                required
-              />
-            </div>
-
-            <button type="submit" className="login-submit" disabled={submitting}>
-              {submitting ? "Sending…" : "Send Reset Link"}
-            </button>
-
-            {message && (
-              <p
-                className={`forgot-message${messageType === "error" ? " auth-message-error" : ""}`}
-                role="status"
-              >
-                {message}
-              </p>
-            )}
-          </form>
-
-          <Link href="/login" className="back-to-login">
-            Back to Sign In
-          </Link>
+      <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
+        <div className="auth-field">
+          <label htmlFor="email">Alamat Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="Masukkan alamat email kamu"
+            autoComplete="email"
+            required
+          />
         </div>
-      </section>
-    </main>
+
+        <button type="submit" className="auth-submit" disabled={submitting}>
+          {submitting ? "Mengirim…" : "Kirim Tautan Atur Ulang"}
+        </button>
+
+        {message && (
+          <p className={`auth-message ${messageType}`} role="status">
+            {message}
+          </p>
+        )}
+      </form>
+
+      <div className="auth-text-links">
+        <Link href="/login" className="auth-text-link">
+          Kembali ke halaman Masuk
+        </Link>
+      </div>
+    </AuthLayout>
   );
 }
