@@ -145,8 +145,8 @@ export function extractJob(token: string, input: { text: string } | { source_url
   return send<JobExtraction>(token, "/api/my-jobs/extract", "POST", input, {
     401: SESSION_EXPIRED,
     422: "Lowongan tidak terbaca dari sumber ini. Gunakan tautan HTTPS publik, atau tempel teks lowongan (minimal 25 karakter).",
-    502: "Layanan AI gagal mengekstrak lowongan. Coba lagi.",
-    503: "Layanan AI belum dikonfigurasi di server.",
+    502: "Server AI Azure sedang gangguan sementara (sudah dicoba ulang otomatis). Lowongan belum diekstrak; coba lagi.",
+    503: "Layanan AI sedang penuh atau belum aktif di server. Coba lagi sebentar.",
     504: "Layanan AI tidak merespons tepat waktu. Coba lagi.",
   });
 }
@@ -161,8 +161,8 @@ export function matchMyJob(token: string, id: string, cvId: string) {
       ...JOB_MESSAGES,
       409: "Konfirmasi hasil ekstraksi CV kamu terlebih dahulu.",
       422: "Lengkapi deskripsi dan skill lowongan, serta hasil ekstraksi CV, sebelum analisis.",
-      502: "Layanan AI gagal menghitung kecocokan. Coba lagi.",
-      503: "Layanan AI belum dikonfigurasi di server.",
+      502: "Server AI Azure sedang gangguan sementara (sudah dicoba ulang otomatis). Kecocokan belum dihitung; coba lagi.",
+      503: "Layanan AI sedang penuh atau belum aktif di server. Coba lagi sebentar.",
       504: "Layanan AI tidak merespons tepat waktu. Coba lagi.",
     },
   );

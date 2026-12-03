@@ -74,8 +74,8 @@ const SESSION_EXPIRED = "Sesi kamu sudah berakhir. Silakan masuk lagi.";
 const NOT_FOUND = "Sesi wawancara tidak ditemukan.";
 const AI_MESSAGES: ErrorMessages = {
   401: SESSION_EXPIRED,
-  502: "Layanan AI sedang bermasalah. Coba lagi sebentar lagi.",
-  503: "Layanan AI belum dikonfigurasi di server.",
+  502: "Server AI Azure sedang gangguan sementara (sudah dicoba ulang otomatis). Coba lagi sebentar.",
+  503: "Layanan AI sedang penuh atau belum aktif di server. Coba lagi sebentar.",
   504: "Layanan AI terlalu lama merespons. Coba lagi.",
 };
 
@@ -117,7 +117,7 @@ export function createSession(
       404: "CV tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       409: "Konfirmasi hasil ekstraksi CV terlebih dahulu di halaman My CV.",
       422: "Isi posisi yang dituju (maksimal 200 karakter) dan deskripsi maksimal 3.500 karakter.",
-      502: "AI gagal menyusun pertanyaan yang valid. Coba lagi.",
+      502: "AI belum berhasil menyusun pertanyaan (server Azure gangguan atau format jawabannya tidak valid). Coba lagi.",
     },
   );
 }
@@ -143,7 +143,7 @@ const ANSWER_MESSAGES: ErrorMessages = {
   404: NOT_FOUND,
   409: "Pertanyaan ini sudah dijawab. Muat ulang sesi untuk melanjutkan.",
   422: "Jawaban wajib diisi (maksimal 5.000 karakter).",
-  502: "AI gagal menilai jawaban. Coba kirim ulang.",
+  502: "Server AI Azure sedang gangguan sementara (sudah dicoba ulang otomatis). Jawabanmu belum dinilai tetapi tidak hilang; klik Kirim jawaban lagi.",
 };
 
 export function submitAnswer(token: string, id: string, number: number, transcript: string) {
