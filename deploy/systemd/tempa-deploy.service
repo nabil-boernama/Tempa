@@ -1,0 +1,10 @@
+[Unit]
+Description=Tempa auto-deploy dari GitHub main (setelah CI sukses)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=azureuser
+ExecStart=/opt/tempa/deploy/auto-deploy.sh
+TimeoutStartSec=30min
