@@ -13,10 +13,9 @@ import {
   getCv,
   matchMyJob,
   normalizeSkill,
-  pruneStoredMatches,
+  matchesFromJobs,
   saveCatalogJob,
   skillAnalysisHref,
-  storeMatch,
   type CuratedJob,
   type CvDetails,
   type PersonalJob,
@@ -327,7 +326,7 @@ function SkillAnalysis() {
         if (!active) return;
         setMyJobs(mine);
         setCatalog(open);
-        setHistory(pruneStoredMatches(session.account.id, new Set(mine.map((job) => job.id))));
+        setHistory(matchesFromJobs(mine));
         setLoadError("");
       })
       .catch((error) => {
@@ -391,7 +390,6 @@ function SkillAnalysis() {
         cv_id: cvState.cv.id,
         analyzed_at: new Date().toISOString(),
       };
-      storeMatch(session.account.id, stored);
       setHistory((current) => [stored, ...current.filter((item) => item.job_id !== job.id)]);
       setSelected(job.id);
       setShowAllRecommendations(false);

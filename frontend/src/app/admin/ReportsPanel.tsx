@@ -108,6 +108,7 @@ export function ReportsPanel({ token }: { token: string }) {
             <thead>
               <tr>
                 <th>Dilaporkan (WIB)</th>
+                <th>Pelapor</th>
                 <th>Lowongan</th>
                 <th>Alasan</th>
                 <th>Aksi</th>
@@ -118,7 +119,14 @@ export function ReportsPanel({ token }: { token: string }) {
                 <tr key={report.job_id}>
                   <td className="admin-nowrap">{formatTime(report.created_at)}</td>
                   <td>
+                    <strong>{report.reporter_name || "Tanpa nama"}</strong>
+                    <div className="admin-muted">{report.reporter_email}</div>
+                  </td>
+                  <td>
                     <strong>{report.title}</strong>
+                    <div className="admin-muted">
+                      {report.catalog_id ? "Dari katalog Tempa" : "Ditambahkan pengguna"}
+                    </div>
                     <div className="admin-muted">{excerpt(report.description)}</div>
                     {report.source_url ? (
                       <a href={report.source_url} target="_blank" rel="noopener noreferrer">

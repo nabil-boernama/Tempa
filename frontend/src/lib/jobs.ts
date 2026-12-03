@@ -34,6 +34,8 @@ export type PersonalJob = PersonalJobInput & {
   created_at: string;
   // Terisi bila lowongan disimpan dari katalog kurasi.
   catalog_id: string | null;
+  // Hasil matching terakhir yang disimpan backend; null bila belum dianalisis atau lowongan diubah.
+  last_match: SavedMatch | null;
 };
 
 export type JobExtraction = Omit<PersonalJobInput, "status">;
@@ -57,6 +59,9 @@ export type CvDetails = CvSummary & {
 // Sama dengan ReportDetails di backend (backend/app/api/jobs.py).
 export type JobReport = {
   job_id: string;
+  reporter_email: string;
+  reporter_name: string | null;
+  catalog_id: string | null;
   title: string;
   description: string;
   source_url: string | null;
@@ -214,49 +219,28 @@ export async function latestConfirmedCv(token: string): Promise<CvDetails | null
   return latest ? getCv(token, latest.id) : null;
 }
 
-// Backend tidak menyimpan hasil matching. Hasil terakhir per lowongan disimpan di perangkat ini
-// (per akun) agar Dashboard dan daftar lowongan bisa menampilkannya tanpa memanggil AI ulang.
-export type StoredMatch = MatchResult & {
+// Hasil matching terakhir per lowongan, disimpan backend di My Jobs (last_match).
+export type SavedMatch = MatchResult & { cv_id: string; analyzed_at: string };
+
+export type StoredMatch = SavedMatch & {
   job_id: string;
   catalog_id: string | null;
   title: string;
   organization: string;
-  cv_id: string;
-  analyzed_at: string;
 };
 
-function matchesKey(accountId: string) {
-  return `tempa.matches.${accountId}`;
-}
-
-export function readStoredMatches(accountId: string): StoredMatch[] {
-  try {
-    const raw = localStorage.getItem(matchesKey(accountId));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as StoredMatch[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function storeMatch(accountId: string, match: StoredMatch) {
-  const others = readStoredMatches(accountId).filter((item) => item.job_id !== match.job_id);
-  try {
-    localStorage.setItem(matchesKey(accountId), JSON.stringify([match, ...others].slice(0, 50)));
-  } catch {
-    // Penyimpanan perangkat penuh atau diblokir: hasil tetap tampil di halaman ini.
-  }
-}
-
-// Buang hasil untuk lowongan yang sudah dihapus dari My Jobs.
-export function pruneStoredMatches(accountId: string, jobIds: Set<string>) {
-  const kept = readStoredMatches(accountId).filter((item) => jobIds.has(item.job_id));
-  try {
-    localStorage.setItem(matchesKey(accountId), JSON.stringify(kept));
-  } catch {
-    // Abaikan; data lama hanya disaring saat dibaca.
-  }
-  return kept;
+// Daftar hasil analisis dari data My Jobs, terbaru dulu.
+export function matchesFromJobs(jobs: PersonalJob[]): StoredMatch[] {
+  return jobs
+    .filter((job) => job.last_match)
+    .map((job) => ({
+      ...(job.last_match as SavedMatch),
+      job_id: job.id,
+      catalog_id: job.catalog_id,
+      title: job.title,
+      organization: job.organization,
+    }))
+    .sort((a, b) => b.analyzed_at.localeCompare(a.analyzed_at));
 }
 
 export function normalizeSkill(skill: string) {

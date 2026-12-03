@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.api.auth import CurrentAdmin
 from app.audit import record
 from app.db import Db
-from app.models import CuratedJob, JobReport, PersonalJob
+from app.models import CuratedJob, JobReport, PersonalJob, User
 
 router = APIRouter(prefix="/jobs", tags=["lowongan"])
 admin_router = APIRouter(prefix="/admin", tags=["administrasi katalog"])
@@ -65,6 +65,9 @@ class ReportState(BaseModel):
 
 class ReportDetails(ReportState):
     job_id: str
+    reporter_email: str
+    reporter_name: str | None
+    catalog_id: str | None
     title: str
     description: str
     source_url: HttpUrl | None
@@ -75,14 +78,18 @@ class ReportDetails(ReportState):
 @admin_router.get("/job-reports", response_model=list[ReportDetails])
 def list_job_reports(admin: CurrentAdmin, db: Db, resolved: bool = False) -> list[ReportDetails]:
     rows = db.execute(
-        select(JobReport, PersonalJob)
+        select(JobReport, PersonalJob, User)
         .join(PersonalJob, JobReport.job_id == PersonalJob.id)
+        .join(User, PersonalJob.user_id == User.id)
         .where(JobReport.resolved == resolved)
         .order_by(JobReport.created_at.desc(), JobReport.job_id)
     )
     return [
         ReportDetails(
             job_id=str(report.job_id),
+            reporter_email=reporter.email,
+            reporter_name=reporter.full_name,
+            catalog_id=job.catalog_id,
             title=job.title,
             description=job.description,
             source_url=job.source_url,
@@ -90,7 +97,7 @@ def list_job_reports(admin: CurrentAdmin, db: Db, resolved: bool = False) -> lis
             resolved=report.resolved,
             created_at=report.created_at,
         )
-        for report, job in rows
+        for report, job, reporter in rows
     ]
 
 

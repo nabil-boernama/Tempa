@@ -12,7 +12,7 @@ import {
   listJobs,
   listMyJobs,
   normalizeSkill,
-  pruneStoredMatches,
+  matchesFromJobs,
   skillAnalysisHref,
   type CuratedJob,
   type CvDetails,
@@ -308,7 +308,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!session) return;
     let active = true;
-    async function load(token: string, accountId: string) {
+    async function load(token: string) {
       const [profile, cvs, openJobs, mine] = await Promise.all([
         fetchProfile(token),
         listCvs(token),
@@ -317,7 +317,7 @@ export default function DashboardPage() {
       ]);
       const latest = cvs.find((cv) => cv.confirmed);
       const confirmed = latest ? await getCv(token, latest.id) : null;
-      const matches = pruneStoredMatches(accountId, new Set(mine.map((job) => job.id)));
+      const matches = matchesFromJobs(mine);
       const best = matches.reduce<StoredMatch | null>(
         (top, item) => (top === null || item.score > top.score ? item : top),
         null,
@@ -332,7 +332,7 @@ export default function DashboardPage() {
         },
       };
     }
-    load(session.token, session.account.id)
+    load(session.token)
       .then((result) => {
         if (!active) return;
         setProfileName(result.profileName);
