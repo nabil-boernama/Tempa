@@ -1,39 +1,63 @@
 # Deploy Tempa ke Azure (#10)
 
-Arsitektur: **Azure Container Apps** (frontend `tempa-web`, backend `tempa-api`) + **Azure Database
-for PostgreSQL Flexible** (pgvector) + **Azure Blob Storage** (PDF CV) + **Azure OpenAI**
-(resource `OpenAI-16-ClaudeFinalBoss`). Image di-build di cloud dengan `az acr build`, jadi tidak
-butuh Docker lokal.
+Aturan lab DTETI (Senpro): **satu VM per kelompok** di resource group masing-masing, size
+`Standard_B2ls_v2` (2 vCPU, 4 GiB), Linux (Ubuntu Server LTS), satu OS disk Standard SSD/HDD
+LRS maksimal 32 GiB tanpa data disk, satu Public IP Standard + NSG (tanpa NAT Gateway, Load
+Balancer, Application Gateway, Azure Firewall). Nama VM `reguler-kelompok-16`. VM hanya boleh
+dinyalakan mulai H-1 presentasi dan dimatikan asisten setelah penilaian. Resource di luar
+ketentuan dimatikan tanpa pemberitahuan. Karena itu Container Apps dan PostgreSQL Flexible tidak
+dipakai.
 
-## Lokal (meniru produksi)
+## Yang berjalan
+
+| Komponen | Di mana |
+| :--- | :--- |
+| VM `reguler-kelompok-16` | `Resource_Group_16-18`, southeastasia, `https://tempa-16.southeastasia.cloudapp.azure.com` |
+| Postgres 16 + pgvector, backend, frontend, Caddy (HTTPS Let's Encrypt) | Docker Compose di VM: `deploy/docker-compose.prod.yml` |
+| File CV | Azure Blob, Storage Account `tempastf2ff3d`, container privat `cvs` |
+| LLM / embedding | Azure OpenAI `OpenAI-16-ClaudeFinalBoss` |
+| STT/TTS | Azure Speech `Speech-16-ClaudeFinalBoss` |
+
+NSG hanya membuka 80/443 untuk publik dan 22 untuk IP tertentu. Port Postgres, backend, dan
+frontend tidak dibuka; semua lewat Caddy.
+
+## Membuat VM (H-1 presentasi)
 
 ```bash
-cp backend/.env.example backend/.env   # isi JWT_SECRET dan AZURE_OPENAI_*
-docker compose up --build              # db (Postgres+pgvector), azurite (Blob), backend, frontend
+az vm create -g Resource_Group_16-18 -n reguler-kelompok-16 -l southeastasia \
+  --image Canonical:ubuntu-24_04-lts:server:latest --size Standard_B2ls_v2 \
+  --admin-username azureuser --ssh-key-values ~/.ssh/<kunci>.pub \
+  --public-ip-sku Standard --public-ip-address-dns-name tempa-16 \
+  --public-ip-address-allocation static --nsg-rule NONE \
+  --os-disk-size-gb 32 --storage-sku StandardSSD_LRS --custom-data infra/azure/cloud-init.yaml
+az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-16NSG \
+  -n allow-web --priority 200 --access Allow --protocol Tcp --direction Inbound \
+  --source-address-prefixes Internet --destination-port-ranges 80 443
+az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-16NSG \
+  -n allow-ssh-<nama> --priority 100 --access Allow --protocol Tcp --direction Inbound \
+  --source-address-prefixes <ip-anda>/32 --destination-port-ranges 22
 ```
 
-Backend menjalankan `alembic upgrade head` setiap start. Postgres lokal di port host 5433.
+`infra/azure/cloud-init.yaml` memasang `docker.io`, `docker-compose-v2`, `git`, swap 2 GiB, dan menambahkan
+`azureuser` ke grup docker.
 
-## Deploy
+## Deploy dan update
 
 ```bash
-az login
-set -a; source backend/.env; set +a   # AZURE_OPENAI_*, GOOGLE_CLIENT_ID
-infra/azure/deploy.sh
+ssh azureuser@tempa-16.southeastasia.cloudapp.azure.com
+cd /opt/tempa && git pull
+cd deploy && docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml logs -f backend   # cek log
 ```
 
-Skrip idempoten: aman dijalankan ulang untuk merilis versi baru (tag image = commit pendek).
-Secret yang dibuat skrip (`.azure-jwt-secret`, `.azure-pg-password`) disimpan di root repo dan
-di-ignore git. Simpan baik-baik: kehilangan JWT secret membuat semua sesi login tidak berlaku.
+Pertama kali: `git clone https://github.com/nabil-boernama/Tempa.git /opt/tempa`, lalu buat
+`deploy/.env` dari `deploy/.env.example` (mode 600). Migrasi database jalan otomatis saat
+backend start.
 
-## Batasan subscription lab (DTETI-LabIT, role "Praktikan")
+## Akses anggota tim
 
-- Role hanya berlaku di `Resource_Group_16-18`; tidak bisa membuat role assignment, jadi ACR memakai
-  admin user (bukan managed identity).
-- Provider `Microsoft.DBforPostgreSQL` berstatus **NotRegistered** (dicek 3 Des 2026). Pendaftaran
-  provider butuh izin level subscription: minta admin lab, atau isi `DATABASE_URL` dengan Postgres lain.
-
-## Biaya kasar
-
-Container Apps dengan `min-replicas 0` hanya ditagih saat ada request. Biaya tetap: ACR Basic,
-Postgres B1ms, dan Storage (kecil).
+- **SSH:** kirim public key (`~/.ssh/id_ed25519.pub`) dan IP publik ke pemegang akses. Kunci
+  ditambahkan dengan `az vm user update -g Resource_Group_16-18 -n reguler-kelompok-16 -u azureuser
+  --ssh-key-value "<public key>"`, lalu buat aturan NSG `allow-ssh-<nama>` untuk IP tersebut.
+- **Tanpa SSH:** anggota yang punya akses ke resource group bisa menjalankan perintah lewat
+  `az vm run-command invoke -g Resource_Group_16-18 -n reguler-kelompok-16 --command-id RunShellScript --scripts "..."`.
