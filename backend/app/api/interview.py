@@ -62,6 +62,10 @@ class AnswerEvaluation(BaseModel):
 @router.post("/evaluations", response_model=AnswerEvaluation)
 def evaluate_answer(data: AnswerToEvaluate, user: CurrentUser, db: Db) -> AnswerEvaluation:
     db.rollback()  # Akhiri transaksi baca akun sebelum menghubungi Azure.
+    return evaluate(data)
+
+
+def evaluate(data: AnswerToEvaluate) -> AnswerEvaluation:
     raw = request_json(evaluation_prompt, data.model_dump_json())
     try:
         result = RubricResult.model_validate_json(raw)

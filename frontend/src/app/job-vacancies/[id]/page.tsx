@@ -2,8 +2,29 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { logout } from "@/lib/session";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  errorText,
+  formatDate,
+  getJob,
+  initialOf,
+  latestConfirmedCv,
+  listMyJobs,
+  matchMyJob,
+  readStoredMatches,
+  reportMyJob,
+  saveCatalogJob,
+  deleteMyJob,
+  setMyJobStatus,
+  skillAnalysisHref,
+  storeMatch,
+  type CuratedJob,
+  type JobStatus,
+  type MatchResult,
+  type PersonalJob,
+} from "@/lib/jobs";
+import { logout, useSession } from "@/lib/session";
+import "../job-vacancies.css";
 
 type IconName =
   | "dashboard"
@@ -106,147 +127,219 @@ const navigation = [
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
 ];
 
-const jobData: Record<string, {
-  title: string;
-  company: string;
-  initial: string;
-  type: string;
-  location: string;
-  workMode: string;
-  match: number;
-  posted: string;
-  responsibilities: string[];
-  qualifications: string[];
-  skills: string[];
-  companyDescription: string;
-}> = {
-  "1": {
-    title: "UI/UX Design Intern",
-    company: "PT Kreatif Digital Indonesia",
-    initial: "K",
-    type: "Internship",
-    location: "Yogyakarta",
-    workMode: "Hybrid",
-    match: 85,
-    posted: "2 hari yang lalu",
-    responsibilities: [
-      "Membuat desain antarmuka pengguna.",
-      "Menyusun wireframe dan prototype.",
-      "Berkolaborasi dengan tim pengembang.",
-    ],
-    qualifications: [
-      "Memahami dasar UI/UX Design.",
-      "Menguasai Figma.",
-      "Memahami desain responsif.",
-    ],
-    skills: [
-      "UI/UX Design",
-      "Figma",
-      "Wireframing",
-      "Prototyping",
-      "User Research",
-      "Design Thinking",
-    ],
-    companyDescription:
-      "PT Kreatif Digital Indonesia merupakan perusahaan yang bergerak di bidang pengembangan produk dan solusi digital.",
-  },
-  "2": {
-    title: "Frontend Developer Intern",
-    company: "PT Teknologi Nusantara",
-    initial: "T",
-    type: "Internship",
-    location: "Indonesia",
-    workMode: "Remote",
-    match: 78,
-    posted: "5 hari yang lalu",
-    responsibilities: [
-      "Mengembangkan antarmuka aplikasi web.",
-      "Menerapkan desain responsif.",
-      "Berkolaborasi dengan tim desain dan backend.",
-    ],
-    qualifications: [
-      "Memahami HTML, CSS, dan JavaScript.",
-      "Memahami dasar React.",
-      "Mampu menggunakan Git.",
-    ],
-    skills: ["HTML", "CSS", "JavaScript", "React", "Git", "Responsive Design"],
-    companyDescription:
-      "PT Teknologi Nusantara berfokus pada pengembangan produk dan layanan berbasis teknologi.",
-  },
-  "3": {
-    title: "Software Engineer (Full-time)",
-    company: "PT Niagatek Teknologi",
-    initial: "N",
-    type: "Full-time",
-    location: "Yogyakarta",
-    workMode: "Office",
-    match: 74,
-    posted: "1 hari yang lalu",
-    responsibilities: [
-      "Mengembangkan dan memelihara aplikasi perangkat lunak.",
-      "Melakukan pengujian dan perbaikan kode.",
-      "Bekerja sama dengan tim lintas fungsi.",
-    ],
-    qualifications: [
-      "Memahami dasar pemrograman.",
-      "Memahami struktur data dan algoritma.",
-      "Mampu bekerja dalam tim.",
-    ],
-    skills: ["Programming", "Problem Solving", "Git", "Database", "API"],
-    companyDescription:
-      "PT Niagatek Teknologi merupakan perusahaan teknologi yang mengembangkan solusi perangkat lunak.",
-  },
-};
+
+type Loaded = { job: CuratedJob; entry: PersonalJob | null };
 
 export default function JobDetailPage() {
   const params = useParams<{ id: string }>();
-  const job = jobData[params.id];
-  const [showNotice, setShowNotice] = useState(false);
+  const session = useSession();
+  const [data, setData] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState<{ status: "missing" | "error"; message: string } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState<"save" | "status" | "match" | "report" | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [match, setMatch] = useState<MatchResult | null>(null);
+  const [noCv, setNoCv] = useState(false);
+  const [showReport, setShowReport] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reportDone, setReportDone] = useState(false);
+  const [reload, setReload] = useState(0);
 
-  if (!job) {
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    Promise.all([getJob(params.id), listMyJobs(session.token)])
+      .then(([job, mine]) => {
+        if (!active) return;
+        const entry = mine.find((item) => item.catalog_id === job.id) ?? null;
+        setData({ job, entry });
+        const stored = entry
+          ? readStoredMatches(session.account.id).find((item) => item.job_id === entry.id)
+          : undefined;
+        setMatch(stored ?? null);
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (!active) return;
+        const missing = error?.status === 404;
+        setLoadError({ status: missing ? "missing" : "error", message: errorText(error) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, params.id, reload]);
+
+  if (!session) return null;
+
+  async function ensureEntry(job: CuratedJob, status: JobStatus = "saved") {
+    if (!session) throw new Error("no session");
+    if (data?.entry) return data.entry;
+    const created = await saveCatalogJob(session.token, job.id, status);
+    setData((current) => (current ? { ...current, entry: created } : current));
+    return created;
+  }
+
+  async function toggleSave() {
+    if (!session || !data) return;
+    setBusy("save");
+    setActionError("");
+    try {
+      if (data.entry) {
+        await deleteMyJob(session.token, data.entry.id);
+        setData({ ...data, entry: null });
+        setMatch(null);
+      } else {
+        await ensureEntry(data.job);
+      }
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleApplied() {
+    if (!session || !data) return;
+    setBusy("status");
+    setActionError("");
+    try {
+      const entry = await ensureEntry(data.job, "applied");
+      const next: JobStatus = entry.status === "applied" && data.entry ? "saved" : "applied";
+      const updated =
+        entry.status === next ? entry : await setMyJobStatus(session.token, entry.id, next);
+      setData((current) => (current ? { ...current, entry: updated } : current));
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function analyze() {
+    if (!session || !data) return;
+    setBusy("match");
+    setActionError("");
+    setNoCv(false);
+    try {
+      const cv = await latestConfirmedCv(session.token);
+      if (!cv) {
+        setNoCv(true);
+        return;
+      }
+      const entry = await ensureEntry(data.job);
+      const result = await matchMyJob(session.token, entry.id, cv.id);
+      setMatch(result);
+      storeMatch(session.account.id, {
+        ...result,
+        job_id: entry.id,
+        catalog_id: data.job.id,
+        title: data.job.title,
+        organization: data.job.organization,
+        cv_id: cv.id,
+        analyzed_at: new Date().toISOString(),
+      });
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function sendReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !data) return;
+    setBusy("report");
+    setActionError("");
+    try {
+      const entry = await ensureEntry(data.job);
+      await reportMyJob(session.token, entry.id, reason.trim());
+      setReportDone(true);
+      setReason("");
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const sidebar = (
+    <aside className="dashboard-sidebar">
+      <Link href="/" className="dashboard-brand">
+        <strong>TEMPA.</strong>
+        <span>Career Preparation Platform</span>
+      </Link>
+
+      <nav className="dashboard-navigation" aria-label="Main navigation">
+        {navigation.map((item) => (
+          <Link
+            href={item.href}
+            key={item.label}
+            className={item.label === "Job Vacancies" ? "active" : ""}
+            aria-current={item.label === "Job Vacancies" ? "page" : undefined}
+          >
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="dashboard-sidebar-bottom">
+        <Link href="/settings">
+          <Icon name="settings" />
+          <span>Settings</span>
+        </Link>
+        <Link href="/login" onClick={logout}>
+          <Icon name="logout" />
+          <span>Logout</span>
+        </Link>
+      </div>
+    </aside>
+  );
+
+  if (loadError || !data) {
     return (
       <main className="dashboard-page">
-        <section className="dashboard-main">
-          <h1>Lowongan tidak ditemukan</h1>
-          <Link href="/job-vacancies">Kembali ke Job Vacancies</Link>
+        {sidebar}
+        <section className="dashboard-main job-detail-main">
+          <div className="job-detail-container">
+            {loadError ? (
+              <div className="job-empty-state">
+                <h3>
+                  {loadError.status === "missing"
+                    ? "Lowongan tidak ditemukan"
+                    : "Lowongan gagal dimuat"}
+                </h3>
+                <p>
+                  {loadError.status === "missing"
+                    ? "Lowongan ini tidak ada atau sudah dinonaktifkan admin."
+                    : loadError.message}
+                </p>
+                {loadError.status === "error" ? (
+                  <button type="button" onClick={() => setReload((value) => value + 1)}>
+                    Coba lagi
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="jv-loading" aria-busy="true">
+                Memuat detail lowongan...
+              </div>
+            )}
+            <div className="job-detail-back">
+              <Link href="/job-vacancies">← Kembali ke Daftar Lowongan</Link>
+            </div>
+          </div>
         </section>
       </main>
     );
   }
 
+  const { job, entry } = data;
+
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === "Job Vacancies" ? "active" : ""}
-              aria-current={item.label === "Job Vacancies" ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      {sidebar}
 
       <section className="dashboard-main job-detail-main">
         <header className="job-detail-page-header">
@@ -265,65 +358,156 @@ export default function JobDetailPage() {
 
           <div className="job-detail-heading">
             <div className="job-detail-identity">
-              <div className="job-detail-company-logo">{job.initial}</div>
+              <div className="job-detail-company-logo">{initialOf(job.organization)}</div>
               <div>
                 <h2>{job.title}</h2>
-                <p>{job.company}</p>
+                <p>{job.organization}</p>
                 <div className="job-detail-tags">
-                  <span>{job.type}</span>
                   <span>{job.location}</span>
-                  <span>{job.workMode}</span>
-                  <strong>{job.match}% Match</strong>
+                  {job.unit ? <span>{job.unit}</span> : null}
+                  {entry ? (
+                    <span>{entry.status === "applied" ? "Sudah dilamar" : "Disimpan"}</span>
+                  ) : null}
+                  {match ? <strong>{match.score}% Match</strong> : null}
                 </div>
               </div>
             </div>
 
             <div className="job-company-action">
-              <button
-                type="button"
-                onClick={() => setShowNotice(true)}
+              <a
+                href={job.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="job-company-button"
               >
                 <Icon name="external" />
-                Kunjungi Situs Perusahaan
-              </button>
+                Buka Sumber Lowongan
+              </a>
               <div className="job-external-notice">
                 <Icon name="alert" />
                 <span>
-                  Anda akan diarahkan ke situs eksternal untuk melihat informasi dan proses pendaftaran lebih lanjut.
+                  Anda akan diarahkan ke situs eksternal untuk melihat informasi dan proses
+                  pendaftaran lebih lanjut.
                 </span>
               </div>
             </div>
           </div>
 
+          <div className="jv-detail-actions">
+            <button
+              type="button"
+              className={`jv-action${entry ? " active" : ""}`}
+              onClick={toggleSave}
+              disabled={busy !== null}
+              aria-pressed={Boolean(entry)}
+            >
+              <Icon name="saved" />
+              {busy === "save" ? "Memproses..." : entry ? "Tersimpan di My Jobs" : "Simpan"}
+            </button>
+            <button
+              type="button"
+              className={`jv-action${entry?.status === "applied" ? " active" : ""}`}
+              onClick={toggleApplied}
+              disabled={busy !== null}
+              aria-pressed={entry?.status === "applied"}
+            >
+              <Icon name="briefcase" />
+              {busy === "status"
+                ? "Memproses..."
+                : entry?.status === "applied"
+                  ? "Sudah dilamar (batalkan)"
+                  : "Tandai sudah melamar"}
+            </button>
+            <button
+              type="button"
+              className="jv-action primary"
+              onClick={analyze}
+              disabled={busy !== null}
+            >
+              <Icon name="chart" />
+              {busy === "match" ? "Menganalisis..." : "Analisis kecocokan"}
+            </button>
+            <button
+              type="button"
+              className="jv-action"
+              onClick={() => {
+                setShowReport(true);
+                setReportDone(false);
+              }}
+              disabled={busy !== null}
+            >
+              <Icon name="alert" />
+              Laporkan masalah
+            </button>
+          </div>
+
+          {actionError ? (
+            <p className="jv-alert" role="alert" style={{ marginTop: 12 }}>
+              {actionError}
+            </p>
+          ) : null}
+
+          {noCv ? (
+            <p className="jv-alert" role="alert" style={{ marginTop: 12 }}>
+              Kamu belum punya CV yang hasil ekstraksinya sudah dikonfirmasi.{" "}
+              <Link href="/my-cv">Unggah dan konfirmasi CV di My CV</Link> untuk menganalisis
+              kecocokan.
+            </p>
+          ) : null}
+
+          {match ? (
+            <section className="job-detail-card jv-match" aria-live="polite">
+              <h3>Hasil Analisis Kecocokan</h3>
+              <div className="jv-match-score">
+                <strong>{match.score}%</strong>
+                <span>
+                  {match.matched_skills.length} dari{" "}
+                  {match.matched_skills.length + match.missing_skills.length} skill cocok
+                </span>
+              </div>
+              {match.matched_skills.length > 0 ? (
+                <>
+                  <h4>Skill yang sudah kamu kuasai</h4>
+                  <ul className="jv-skill-list matched">
+                    {match.matched_skills.map((skill) => (
+                      <li key={skill}>{skill}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {match.missing_skills.length > 0 ? (
+                <>
+                  <h4>Skill yang perlu dikembangkan</h4>
+                  <ul className="jv-skill-list missing">
+                    {match.missing_skills.map((skill) => (
+                      <li key={skill}>{skill}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {entry ? (
+                <p className="jv-note">
+                  <Link href={skillAnalysisHref(entry.id)}>
+                    Lihat rekomendasi lengkap di Skill Analysis →
+                  </Link>
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
           <div className="job-detail-grid">
             <section className="job-detail-card">
               <h3>Deskripsi Pekerjaan</h3>
-              <p className="job-detail-muted">
-                Penjelasan mengenai posisi pekerjaan.
-              </p>
-
-              <h4>Tanggung Jawab</h4>
-              <ul>
-                {job.responsibilities.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-
-              <h4>Kualifikasi</h4>
-              <ul>
-                {job.qualifications.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <p className="job-detail-muted">Penjelasan mengenai posisi pekerjaan.</p>
+              <p className="jv-description">{job.description}</p>
             </section>
 
             <section className="job-detail-card">
               <h3>Ringkasan Lowongan</h3>
 
               <div className="job-summary-item">
-                <span>Jenis pekerjaan</span>
-                <strong>{job.type === "Internship" ? "Magang" : job.type}</strong>
+                <span>Instansi</span>
+                <strong>{job.organization}</strong>
               </div>
 
               <div className="job-summary-item">
@@ -332,13 +516,18 @@ export default function JobDetailPage() {
               </div>
 
               <div className="job-summary-item">
-                <span>Sistem kerja</span>
-                <strong>{job.workMode}</strong>
+                <span>Pendaftaran dibuka</span>
+                <strong>{formatDate(job.application_opens)}</strong>
               </div>
 
               <div className="job-summary-item">
-                <span>Tanggal diposting</span>
-                <strong>{job.posted}</strong>
+                <span>Tenggat pendaftaran</span>
+                <strong>{formatDate(job.application_deadline)}</strong>
+              </div>
+
+              <div className="job-summary-item">
+                <span>Diverifikasi tim</span>
+                <strong>{formatDate(job.verified_on)}</strong>
               </div>
             </section>
           </div>
@@ -346,13 +535,15 @@ export default function JobDetailPage() {
           <section className="job-detail-card job-detail-extra">
             <h3>Keahlian yang Dibutuhkan</h3>
             <div className="job-skill-tags">
-              {job.skills.map((skill) => (
+              {job.skill_tags.map((skill) => (
                 <span key={skill}>{skill}</span>
               ))}
             </div>
-
-            <h3 className="job-company-description-title">Tentang Perusahaan</h3>
-            <p>{job.companyDescription}</p>
+            <p className="jv-note">
+              {job.skill_basis === "posting"
+                ? "Daftar skill diambil dari isi pengumuman lowongan."
+                : "Daftar skill disusun kurator Tempa dari bidang dan unit pada pengumuman."}
+            </p>
           </section>
 
           <div className="job-detail-back">
@@ -361,28 +552,56 @@ export default function JobDetailPage() {
         </div>
       </section>
 
-      {showNotice && (
-        <div className="job-modal-backdrop" onClick={() => setShowNotice(false)}>
+      {showReport && (
+        <div className="job-modal-backdrop" onClick={() => setShowReport(false)}>
           <section
-            className="job-modal"
+            className="job-modal jv-report"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="external-notice-title"
+            aria-labelledby="report-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id="external-notice-title">Situs perusahaan belum tersedia</h2>
-            <p>
-              Informasi tautan resmi perusahaan belum dimasukkan. TEMPA membantu
-              Anda menemukan informasi lowongan, tetapi proses pendaftaran
-              dilakukan melalui situs perusahaan.
-            </p>
-            <button
-              type="button"
-              className="job-company-button"
-              onClick={() => setShowNotice(false)}
-            >
-              Mengerti
-            </button>
+            <h2 id="report-title">Laporkan masalah lowongan</h2>
+            {reportDone ? (
+              <>
+                <p className="jv-success">Terima kasih. Laporanmu dikirim ke admin untuk ditinjau.</p>
+                <button
+                  type="button"
+                  className="job-company-button"
+                  style={{ marginTop: 16 }}
+                  onClick={() => setShowReport(false)}
+                >
+                  Tutup
+                </button>
+              </>
+            ) : (
+              <form onSubmit={sendReport}>
+                <p>
+                  Contoh: tautan sumber mati, tenggat salah, atau isi lowongan berubah.
+                  {entry ? "" : " Lowongan ini akan disimpan ke My Jobs agar laporan bisa dikirim."}
+                </p>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={1000}
+                  required
+                  placeholder="Jelaskan masalahnya..."
+                />
+                {actionError ? (
+                  <p className="jv-alert" role="alert" style={{ marginTop: 12 }}>
+                    {actionError}
+                  </p>
+                ) : null}
+                <button
+                  type="submit"
+                  className="job-company-button"
+                  style={{ marginTop: 16 }}
+                  disabled={busy === "report" || !reason.trim()}
+                >
+                  {busy === "report" ? "Mengirim..." : "Kirim laporan"}
+                </button>
+              </form>
+            )}
           </section>
         </div>
       )}

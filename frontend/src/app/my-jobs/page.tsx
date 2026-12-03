@@ -1,8 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { logout } from "@/lib/session";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import UserJobModal from "@/components/jobs/UserJobModal";
+import {
+  deleteMyJob,
+  errorText,
+  formatDate,
+  initialOf,
+  listMyJobs,
+  pruneStoredMatches,
+  setMyJobStatus,
+  skillAnalysisHref,
+  type JobStatus,
+  type PersonalJob,
+} from "@/lib/jobs";
+import { logout, useSession } from "@/lib/session";
+import "./my-jobs.css";
 
 type IconName =
   | "dashboard"
@@ -113,152 +127,98 @@ const navigation = [
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
 ];
 
-type Job = {
-  id: number;
-  title: string;
-  company: string;
-  initial: string;
-  type: string;
-  location: string;
-  workMode: string;
-  description: string;
-  match: number;
-  posted: string;
-  order: number;
-};
-
-const initialSavedJobs: Job[] = [
-  {
-    id: 1,
-    title: "UI/UX Design Intern",
-    company: "PT Kreatif Digital Indonesia",
-    initial: "K",
-    type: "Internship",
-    location: "Yogyakarta",
-    workMode: "Hybrid",
-    description: "An opportunity to develop user-centered digital products and improve your design skills.",
-    match: 85,
-    posted: "2 days ago",
-    order: 3,
-  },
-  {
-    id: 2,
-    title: "Frontend Developer Intern",
-    company: "PT Teknologi Nusantara",
-    initial: "T",
-    type: "Internship",
-    location: "Indonesia",
-    workMode: "Remote",
-    description: "Join the team to improve your coding and design skills.",
-    match: 78,
-    posted: "5 days ago",
-    order: 2,
-  },
-  {
-    id: 3,
-    title: "Software Engineer (Full-time)",
-    company: "PT Niagatek Teknologi",
-    initial: "N",
-    type: "Full-time",
-    location: "Yogyakarta",
-    workMode: "Office",
-    description: "A permanent position that offers you a lot of opportunities to improve your skills as an engineer.",
-    match: 74,
-    posted: "1 day ago",
-    order: 1,
-  },
-];
-
-const initialAppliedJobs: Job[] = [
-  {
-    id: 4,
-    title: "Product Design Intern",
-    company: "PT Inovasi Digital",
-    initial: "I",
-    type: "Internship",
-    location: "Jakarta",
-    workMode: "Hybrid",
-    description: "Collaborate with product teams to create intuitive user experiences.",
-    match: 82,
-    posted: "Applied 2 days ago",
-    order: 2,
-  },
-  {
-    id: 5,
-    title: "Junior Web Developer",
-    company: "PT Solusi Teknologi",
-    initial: "S",
-    type: "Full-time",
-    location: "Indonesia",
-    workMode: "Remote",
-    description: "Build and maintain responsive web applications with a collaborative team.",
-    match: 76,
-    posted: "Applied 5 days ago",
-    order: 1,
-  },
-];
 
 export default function MyJobsPage() {
-  const [activeTab, setActiveTab] = useState<"saved" | "applied">("saved");
-  const [savedJobs, setSavedJobs] = useState<Job[]>(initialSavedJobs);
-  const [appliedJobs] = useState<Job[]>(initialAppliedJobs);
+  const session = useSession();
+  const [activeTab, setActiveTab] = useState<JobStatus>("saved");
+  const [jobs, setJobs] = useState<PersonalJob[] | null>(null);
+  const [scores, setScores] = useState<Map<string, number>>(new Map());
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newJob, setNewJob] = useState({
-    title: "",
-    company: "",
-    location: "",
-    type: "Internship",
-    workMode: "Hybrid",
-  });
+  const [modal, setModal] = useState<{ editing?: PersonalJob } | null>(null);
+  const [reload, setReload] = useState(0);
 
-  const activeJobs = activeTab === "saved" ? savedJobs : appliedJobs;
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    listMyJobs(session.token)
+      .then((items) => {
+        if (!active) return;
+        setJobs(items);
+        const stored = pruneStoredMatches(
+          session.account.id,
+          new Set(items.map((item) => item.id)),
+        );
+        setScores(new Map(stored.map((item) => [item.job_id, item.score])));
+        setLoadError("");
+      })
+      .catch((error) => {
+        if (active) setLoadError(errorText(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, reload]);
+
+  const savedCount = jobs?.filter((job) => job.status === "saved").length ?? 0;
+  const appliedCount = jobs?.filter((job) => job.status === "applied").length ?? 0;
 
   const filteredJobs = useMemo(() => {
     const query = search.toLowerCase().trim();
-
-    return [...activeJobs]
-      .filter((job) =>
-        [job.title, job.company, job.location].some((value) =>
-          value.toLowerCase().includes(query),
-        ),
+    return (jobs ?? [])
+      .filter((job) => job.status === activeTab)
+      .filter(
+        (job) =>
+          !query ||
+          [job.title, job.organization, job.location, ...job.required_skills].some((value) =>
+            value.toLowerCase().includes(query),
+          ),
       )
       .sort((a, b) =>
-        sort === "oldest" ? a.order - b.order : b.order - a.order,
+        sort === "oldest"
+          ? a.created_at.localeCompare(b.created_at)
+          : b.created_at.localeCompare(a.created_at),
       );
-  }, [activeJobs, search, sort]);
+  }, [jobs, activeTab, search, sort]);
 
-  function addJob(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const job: Job = {
-      id: Date.now(),
-      title: newJob.title.trim(),
-      company: newJob.company.trim(),
-      initial: newJob.company.trim().charAt(0).toUpperCase(),
-      type: newJob.type,
-      location: newJob.location.trim(),
-      workMode: newJob.workMode,
-      description: "Lowongan ditambahkan secara manual.",
-      match: 0,
-      posted: "Just added",
-      order: Date.now(),
-    };
-
-    setSavedJobs((current) => [job, ...current]);
-    setActiveTab("saved");
-    setSearch("");
-    setSort("newest");
-    setNewJob({
-      title: "",
-      company: "",
-      location: "",
-      type: "Internship",
-      workMode: "Hybrid",
-    });
-    setShowAddModal(false);
+  function replace(updated: PersonalJob) {
+    setJobs((current) =>
+      current ? current.map((job) => (job.id === updated.id ? updated : job)) : current,
+    );
   }
+
+  async function changeStatus(job: PersonalJob, status: JobStatus) {
+    if (!session) return;
+    setPending(job.id);
+    setActionError("");
+    try {
+      replace(await setMyJobStatus(session.token, job.id, status));
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function remove(job: PersonalJob) {
+    if (!session) return;
+    if (!window.confirm(`Hapus "${job.title}" dari My Jobs?`)) return;
+    setPending(job.id);
+    setActionError("");
+    try {
+      await deleteMyJob(session.token, job.id);
+      setJobs((current) => (current ? current.filter((item) => item.id !== job.id) : current));
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  if (!session) return null;
 
   return (
     <main className="dashboard-page">
@@ -304,7 +264,7 @@ export default function MyJobsPage() {
           <button
             type="button"
             className="my-jobs-add-button"
-            onClick={() => setShowAddModal(true)}
+            onClick={() => setModal({})}
           >
             <Icon name="plus" />
             Tambah Lowongan
@@ -319,7 +279,7 @@ export default function MyJobsPage() {
           >
             <Icon name="saved" size={24} />
             <span>Lowongan Disimpan</span>
-            <span className="my-jobs-count">{savedJobs.length}</span>
+            <span className="my-jobs-count">{savedCount}</span>
           </button>
 
           <button
@@ -328,8 +288,8 @@ export default function MyJobsPage() {
             onClick={() => setActiveTab("applied")}
           >
             <Icon name="briefcase" size={24} />
-            <span>Lowongan Dilamar</span>
-            <span className="my-jobs-count">{appliedJobs.length}</span>
+            <span>Sudah Dilamar</span>
+            <span className="my-jobs-count">{appliedCount}</span>
           </button>
         </div>
 
@@ -353,43 +313,103 @@ export default function MyJobsPage() {
           </label>
         </div>
 
+        {actionError ? (
+          <p className="mj-alert" role="alert">
+            {actionError}
+          </p>
+        ) : null}
+
         <div className="my-jobs-list">
-          {filteredJobs.length > 0 ? (
-            filteredJobs.map((job) => (
-              <article className="my-job-card" key={job.id}>
-                <div className="my-job-logo">
-                  {job.initial || <Icon name="building" size={26} />}
-                </div>
+          {loadError ? (
+            <div className="my-jobs-empty">
+              <Icon name="saved" size={32} />
+              <h2>Daftar lowongan gagal dimuat</h2>
+              <p>{loadError}</p>
+              <button type="button" onClick={() => setReload((value) => value + 1)}>
+                Coba lagi
+              </button>
+            </div>
+          ) : !jobs ? (
+            <div className="my-jobs-empty" aria-busy="true">
+              <p>Memuat lowongan...</p>
+            </div>
+          ) : filteredJobs.length > 0 ? (
+            filteredJobs.map((job) => {
+              const score = scores.get(job.id);
+              const busy = pending === job.id;
+              return (
+                <article className="my-job-card" key={job.id}>
+                  <div className="my-job-logo">
+                    {job.organization ? initialOf(job.organization) : <Icon name="building" size={26} />}
+                  </div>
 
-                <div className="my-job-content">
-                  <div className="my-job-heading">
-                    <div>
-                      <h2>{job.title}</h2>
-                      <p>{job.company}</p>
+                  <div className="my-job-content">
+                    <div className="my-job-heading">
+                      <div>
+                        <h2>{job.title}</h2>
+                        <p>{job.organization || "Perusahaan tidak disebutkan"}</p>
+                      </div>
+                      {score !== undefined ? (
+                        <span className="my-job-match">{score}% Match</span>
+                      ) : null}
                     </div>
-                    <span className="my-job-match">{job.match}% Match</span>
-                  </div>
 
-                  <div className="my-job-tags">
-                    <span>{job.type}</span>
-                    <span>{job.location}</span>
-                    <span>{job.workMode}</span>
-                  </div>
+                    <div className="my-job-tags">
+                      <span>{job.catalog_id ? "Katalog Tempa" : "Ditambahkan sendiri"}</span>
+                      {job.location ? <span>{job.location}</span> : null}
+                      {job.required_skills.slice(0, 4).map((skill) => (
+                        <span key={skill}>{skill}</span>
+                      ))}
+                    </div>
 
-                  <p className="my-job-description">{job.description}</p>
+                    {job.description ? (
+                      <p className="my-job-description mj-clamp">{job.description}</p>
+                    ) : null}
 
-                  <div className="my-job-footer">
-                    <span>
-                      <Icon name="calendar" size={19} />
-                      {activeTab === "saved" ? `Posted ${job.posted}` : job.posted}
-                    </span>
-                    <Link href={`/job-vacancies/${job.id}`}>
-                      View Details <span aria-hidden="true">→</span>
-                    </Link>
+                    <div className="my-job-footer">
+                      <span>
+                        <Icon name="calendar" size={19} />
+                        Disimpan {formatDate(job.created_at)}
+                      </span>
+                      <div className="mj-actions">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            changeStatus(job, job.status === "saved" ? "applied" : "saved")
+                          }
+                          disabled={busy}
+                        >
+                          {job.status === "saved" ? "Tandai sudah melamar" : "Kembalikan ke disimpan"}
+                        </button>
+                        <button
+                          type="button"
+                          className="mj-danger"
+                          onClick={() => remove(job)}
+                          disabled={busy}
+                        >
+                          Hapus
+                        </button>
+                        <Link href={skillAnalysisHref(job.id, true)}>Analisis kecocokan</Link>
+                        {job.catalog_id ? (
+                          <Link href={`/job-vacancies/${encodeURIComponent(job.catalog_id)}`}>
+                            View Details <span aria-hidden="true">→</span>
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mj-link"
+                            onClick={() => setModal({ editing: job })}
+                            disabled={busy}
+                          >
+                            View Details <span aria-hidden="true">→</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))
+                </article>
+              );
+            })
           ) : (
             <div className="my-jobs-empty">
               <Icon name="saved" size={32} />
@@ -397,113 +417,40 @@ export default function MyJobsPage() {
               <p>
                 {search
                   ? "Coba gunakan kata kunci pencarian yang berbeda."
-                  : "Lowongan yang Anda simpan atau lamar akan muncul di sini."}
+                  : activeTab === "saved"
+                    ? "Simpan lowongan dari Job Vacancies, atau tambahkan lowongan yang kamu temukan sendiri."
+                    : "Lowongan yang kamu tandai sudah dilamar akan muncul di sini."}
               </p>
-              {search && (
+              {search ? (
                 <button type="button" onClick={() => setSearch("")}>
                   Hapus pencarian
                 </button>
-              )}
+              ) : activeTab === "saved" ? (
+                <Link href="/job-vacancies" className="mj-empty-link">
+                  Jelajahi Job Vacancies
+                </Link>
+              ) : null}
             </div>
           )}
         </div>
       </section>
 
-      {showAddModal && (
-        <div className="my-jobs-modal-backdrop" onClick={() => setShowAddModal(false)}>
-          <section
-            className="my-jobs-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-job-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="my-jobs-modal-close"
-              onClick={() => setShowAddModal(false)}
-              aria-label="Tutup"
-            >
-              <Icon name="close" />
-            </button>
-
-            <h2 id="add-job-title">Tambah Lowongan</h2>
-            <p>Masukkan informasi lowongan yang ingin Anda simpan.</p>
-
-            <form onSubmit={addJob}>
-              <label>
-                Posisi pekerjaan
-                <input
-                  required
-                  value={newJob.title}
-                  onChange={(event) =>
-                    setNewJob({ ...newJob, title: event.target.value })
-                  }
-                  placeholder="Contoh: UI/UX Design Intern"
-                />
-              </label>
-
-              <label>
-                Nama perusahaan
-                <input
-                  required
-                  value={newJob.company}
-                  onChange={(event) =>
-                    setNewJob({ ...newJob, company: event.target.value })
-                  }
-                  placeholder="Nama perusahaan"
-                />
-              </label>
-
-              <label>
-                Lokasi
-                <input
-                  required
-                  value={newJob.location}
-                  onChange={(event) =>
-                    setNewJob({ ...newJob, location: event.target.value })
-                  }
-                  placeholder="Contoh: Yogyakarta"
-                />
-              </label>
-
-              <div className="my-jobs-modal-row">
-                <label>
-                  Jenis pekerjaan
-                  <select
-                    value={newJob.type}
-                    onChange={(event) =>
-                      setNewJob({ ...newJob, type: event.target.value })
-                    }
-                  >
-                    <option>Internship</option>
-                    <option>Full-time</option>
-                    <option>Part-time</option>
-                    <option>Contract</option>
-                  </select>
-                </label>
-
-                <label>
-                  Sistem kerja
-                  <select
-                    value={newJob.workMode}
-                    onChange={(event) =>
-                      setNewJob({ ...newJob, workMode: event.target.value })
-                    }
-                  >
-                    <option>Hybrid</option>
-                    <option>Remote</option>
-                    <option>Office</option>
-                  </select>
-                </label>
-              </div>
-
-              <button type="submit" className="my-jobs-add-button my-jobs-submit">
-                Simpan Lowongan
-              </button>
-            </form>
-          </section>
-        </div>
+      {modal && (
+        <UserJobModal
+          token={session.token}
+          editing={modal.editing}
+          onClose={() => setModal(null)}
+          onSaved={(saved) => {
+            setModal(null);
+            if (modal.editing) {
+              replace(saved);
+            } else {
+              setJobs((current) => [saved, ...(current ?? [])]);
+              setActiveTab(saved.status);
+              setSearch("");
+            }
+          }}
+        />
       )}
     </main>
   );

@@ -1,0 +1,80 @@
+.mj-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.mj-actions button {
+  padding: 4px 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mj-actions button:hover {
+  background: #f8fafc;
+}
+
+.mj-actions button.mj-danger {
+  border-color: #fecdca;
+  color: #b42318;
+}
+
+.mj-actions button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.mj-alert {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.mj-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.mj-actions button.mj-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4969d8;
+}
+
+.mj-actions button.mj-link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.mj-empty-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #4969d8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .my-job-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .mj-actions {
+    justify-content: flex-start;
+  }
+}

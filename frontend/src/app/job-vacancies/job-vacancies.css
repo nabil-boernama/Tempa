@@ -1,0 +1,184 @@
+.jv-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jv-save-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.jv-save-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.jv-save-button.active {
+  border-color: #4969d8;
+  background: #eaf0ff;
+  color: #4969d8;
+}
+
+.jv-save-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.vacancy-tags .jv-status-tag {
+  background: #eaf0ff;
+  color: #3e5fc8;
+}
+
+.vacancy-tags .jv-closed-tag {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.jv-alert {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.jv-loading {
+  padding: 40px 20px;
+  border-radius: 14px;
+  background: #fff;
+  color: #667085;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Detail lowongan */
+
+.jv-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.jv-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #fff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.jv-action.primary {
+  border-color: #4969d8;
+  background: #4969d8;
+  color: #fff;
+}
+
+.jv-action.active {
+  border-color: #4969d8;
+  background: #eaf0ff;
+  color: #3e5fc8;
+}
+
+.jv-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.jv-note {
+  margin: 10px 0 0;
+  color: #667085;
+  font-size: 12px;
+}
+
+.jv-match {
+  margin-top: 18px;
+}
+
+.jv-match-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.jv-match-score strong {
+  color: #1d2939;
+  font-size: 32px;
+}
+
+.jv-match-score span {
+  color: #667085;
+  font-size: 13px;
+}
+
+.jv-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-skill-list li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.jv-skill-list.matched li {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.jv-skill-list.missing li {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.jv-report textarea {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.jv-success {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf3;
+  color: #027a48;
+  font-size: 13px;
+}
+
+.jv-description {
+  white-space: pre-line;
+}

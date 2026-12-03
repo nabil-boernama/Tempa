@@ -6,12 +6,14 @@ import { ROLE_LABELS, isAdmin } from "@/lib/admin";
 import { logout, useSession } from "@/lib/session";
 import { AuditPanel } from "./AuditPanel";
 import { JobsPanel } from "./JobsPanel";
+import { ReportsPanel } from "./ReportsPanel";
 import { UsersPanel } from "./UsersPanel";
 
-type Tab = "jobs" | "users" | "audit";
+type Tab = "jobs" | "reports" | "users" | "audit";
 
 const TABS: { value: Tab; label: string; superOnly: boolean }[] = [
   { value: "jobs", label: "Lowongan", superOnly: false },
+  { value: "reports", label: "Laporan", superOnly: false },
   { value: "users", label: "Pengguna & role", superOnly: true },
   { value: "audit", label: "Audit log", superOnly: true },
 ];
@@ -35,7 +37,7 @@ export default function AdminPage() {
     );
   }
 
-  // Admin biasa hanya mengurus lowongan; pengguna, role, dan audit log khusus super admin.
+  // Admin biasa mengurus lowongan dan laporan; pengguna, role, dan audit log khusus super admin.
   const tabs = TABS.filter((item) => !item.superOnly || account.role === "super_admin");
 
   return (
@@ -73,6 +75,7 @@ export default function AdminPage() {
 
       <main className="admin-main">
         {tab === "jobs" ? <JobsPanel token={token} /> : null}
+        {tab === "reports" ? <ReportsPanel token={token} /> : null}
         {tab === "users" ? <UsersPanel token={token} selfId={account.id} /> : null}
         {tab === "audit" ? <AuditPanel token={token} /> : null}
       </main>

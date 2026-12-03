@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { ApiError } from "@/lib/api";
+import { fetchProfile, saveProfile, type Profile } from "@/lib/profile";
+import { logout, useSession } from "@/lib/session";
+import "./edit-profile.css";
 
 type IconName =
   | "dashboard"
   | "profile"
   | "file"
   | "briefcase"
+  | "saved"
   | "chart"
   | "interview"
   | "history"
@@ -35,6 +40,12 @@ function Icon({ name }: { name: IconName }) {
       <>
         <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
         <path d="M14 3v6h5M8 13h8M8 17h6" />
+      </>
+    ),
+    saved: (
+      <>
+        <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
+        <path d="m9 10 2 2 4-4" />
       </>
     ),
     briefcase: (
@@ -101,6 +112,7 @@ const navigation = [
     href: "/job-vacancies",
     icon: "briefcase" as const,
   },
+  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
   { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
   {
     label: "Mock Interview",
@@ -114,65 +126,102 @@ const navigation = [
   },
 ];
 
+// Isian form disimpan sebagai teks; semester dikonversi ke angka saat disimpan.
 type ProfileForm = {
-  fullName: string;
-  email: string;
-  phone: string;
-  dateOfBirth: string;
-  location: string;
-  preferredJobTitle: string;
-  employmentType: string;
-  industry: string;
-  preferredLocation: string;
-  workMode: string[];
-  university: string;
+  name: string;
+  campus: string;
   major: string;
   semester: string;
+  career_interest: string;
+  six_month_goal: string;
 };
 
-const initialForm: ProfileForm = {
-  fullName: "Yuki Shafa Maheswari",
-  email: "yukishafa@emailexample.com",
-  phone: "628161234567",
-  dateOfBirth: "2008-01-01",
-  location: "",
-  preferredJobTitle: "",
-  employmentType: "Internship",
-  industry: "",
-  preferredLocation: "",
-  workMode: ["Office", "Hybrid", "Remote"],
-  university: "Universitas Gadjah Mada",
-  major: "Information Technology",
-  semester: "5",
+type FieldErrors = Partial<Record<keyof ProfileForm, string>>;
+
+const emptyForm: ProfileForm = {
+  name: "",
+  campus: "",
+  major: "",
+  semester: "",
+  career_interest: "",
+  six_month_goal: "",
 };
 
-const workModes = ["Office", "Hybrid", "Remote"];
+function toForm(profile: Profile | null): ProfileForm {
+  if (!profile) return emptyForm;
+  return { ...profile, semester: String(profile.semester) };
+}
+
+// Aturan sama dengan ProfileData di backend (backend/app/api/profile.py).
+function validate(form: ProfileForm): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!form.name.trim()) errors.name = "Nama lengkap wajib diisi.";
+  else if (form.name.trim().length > 120) errors.name = "Nama maksimal 120 karakter.";
+  if (!form.campus.trim()) errors.campus = "Kampus wajib diisi.";
+  else if (form.campus.trim().length > 180) errors.campus = "Kampus maksimal 180 karakter.";
+  if (!form.major.trim()) errors.major = "Jurusan wajib diisi.";
+  else if (form.major.trim().length > 180) errors.major = "Jurusan maksimal 180 karakter.";
+  const semester = form.semester.trim();
+  if (!semester) errors.semester = "Semester wajib diisi.";
+  else if (!/^\d+$/.test(semester) || Number(semester) > 20)
+    errors.semester = "Semester berupa angka 0–20.";
+  if (form.career_interest.trim().length > 300)
+    errors.career_interest = "Minat karier maksimal 300 karakter.";
+  if (form.six_month_goal.trim().length > 1000)
+    errors.six_month_goal = "Target 6 bulan maksimal 1000 karakter.";
+  return errors;
+}
 
 function FormField({
+  id,
   label,
   value,
   onChange,
   placeholder,
   type = "text",
   readOnly = false,
+  maxLength,
+  error,
+  hint,
 }: {
+  id: string;
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   placeholder?: string;
   type?: string;
   readOnly?: boolean;
+  maxLength?: number;
+  error?: string;
+  hint?: string;
 }) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="edit-profile-field">
-      <label>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <input
+        id={id}
         type={type}
         value={value}
         placeholder={placeholder}
         readOnly={readOnly}
-        onChange={(event) => onChange(event.target.value)}
+        maxLength={maxLength}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={error ? "ep-invalid" : undefined}
+        onChange={(event) => onChange?.(event.target.value)}
       />
+      {error ? (
+        <span id={`${id}-error`} className="ep-field-error">
+          {error}
+        </span>
+      ) : (
+        hint && (
+          <span id={`${id}-hint`} className="ep-field-hint">
+            {hint}
+          </span>
+        )
+      )}
     </div>
   );
 }
@@ -188,37 +237,71 @@ function FormCard({ title, children }: { title: string; children: ReactNode }) {
 
 export default function EditProfilePage() {
   const router = useRouter();
-  const [form, setForm] = useState<ProfileForm>(initialForm);
+  const session = useSession();
+  const [form, setForm] = useState<ProfileForm>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  function updateField<K extends keyof ProfileForm>(
-    field: K,
-    value: ProfileForm[K],
-  ) {
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    fetchProfile(session.token)
+      .then((profile) => {
+        if (cancelled) return;
+        const next = toForm(profile);
+        // Nama dari pendaftaran dipakai sebagai isian awal bila profil belum punya nama.
+        if (!next.name && session.account.full_name) next.name = session.account.full_name;
+        setForm(next);
+      })
+      .catch((error) => {
+        if (!cancelled)
+          setLoadError(error instanceof ApiError ? error.message : "Profil gagal dimuat.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  function updateField(field: keyof ProfileForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
     setMessage("");
   }
 
-  function toggleWorkMode(mode: string) {
-    const updated = form.workMode.includes(mode)
-      ? form.workMode.filter((item) => item !== mode)
-      : [...form.workMode, mode];
-
-    updateField("workMode", updated);
-  }
-
-  function handleDiscard() {
-    setForm(initialForm);
-    router.push("/my-profile");
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    localStorage.setItem("tempa-profile", JSON.stringify(form));
-
-    router.push("/my-profile");
+    if (!session || saving) return;
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setMessage("Periksa kembali isian yang ditandai.");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      await saveProfile(session.token, {
+        name: form.name.trim(),
+        campus: form.campus.trim(),
+        major: form.major.trim(),
+        semester: Number(form.semester.trim()),
+        career_interest: form.career_interest.trim(),
+        six_month_goal: form.six_month_goal.trim(),
+      });
+      router.push("/my-profile");
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "Profil gagal disimpan.");
+      setSaving(false);
+    }
   }
+
+  if (!session) return null;
 
   return (
     <main className="dashboard-page">
@@ -249,7 +332,7 @@ export default function EditProfilePage() {
             <span>Settings</span>
           </Link>
 
-          <Link href="/login">
+          <Link href="/login" onClick={logout}>
             <Icon name="logout" />
             <span>Logout</span>
           </Link>
@@ -269,156 +352,121 @@ export default function EditProfilePage() {
           </div>
         </header>
 
-        <form onSubmit={handleSubmit}>
-          <div className="edit-profile-grid">
-            {/* PERSONAL INFORMATION */}
-            <FormCard title="Personal Information">
-              <FormField
-                label="Full Name"
-                value={form.fullName}
-                onChange={(value) => updateField("fullName", value)}
-                placeholder="Enter your full name"
-              />
-
-              <FormField
-                label="Email Address"
-                value={form.email}
-                onChange={(value) => updateField("email", value)}
-                type="email"
-                placeholder="Enter your email address"
-              />
-
-              <FormField
-                label="Phone Number"
-                value={form.phone}
-                onChange={(value) => updateField("phone", value)}
-                placeholder="Enter your phone number"
-              />
-
-              <FormField
-                label="Date of Birth"
-                value={form.dateOfBirth}
-                onChange={(value) => updateField("dateOfBirth", value)}
-                type="date"
-              />
-
-              <FormField
-                label="Location"
-                value={form.location}
-                onChange={(value) => updateField("location", value)}
-                placeholder="Enter your city"
-              />
-            </FormCard>
-
-            {/* CAREER PREFERENCES */}
-            <FormCard title="Career Preferences">
-              <FormField
-                label="Preferred Job Title"
-                value={form.preferredJobTitle}
-                onChange={(value) => updateField("preferredJobTitle", value)}
-                placeholder="Enter your preferred job title"
-              />
-
-              <div className="edit-profile-field">
-                <label htmlFor="employmentType">Employment Type</label>
-                <select
-                  id="employmentType"
-                  value={form.employmentType}
-                  onChange={(event) =>
-                    updateField("employmentType", event.target.value)
-                  }
-                >
-                  <option value="">Select employment type</option>
-                  <option value="Internship">Internship</option>
-                  <option value="Full-time">Full-time</option>
-                  <option value="Part-time">Part-time</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Contract">Contract</option>
-                </select>
-              </div>
-
-              <FormField
-                label="Industry"
-                value={form.industry}
-                onChange={(value) => updateField("industry", value)}
-                placeholder="Enter your industry"
-              />
-
-              <FormField
-                label="Preferred Location"
-                value={form.preferredLocation}
-                onChange={(value) => updateField("preferredLocation", value)}
-                placeholder="Enter your preferred location"
-              />
-
-              <div className="edit-profile-field">
-                <label>Work Mode</label>
-                <div className="work-mode-options">
-                  {workModes.map((mode) => (
-                    <label
-                      key={mode}
-                      className={`work-mode-option ${
-                        form.workMode.includes(mode) ? "selected" : ""
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={form.workMode.includes(mode)}
-                        onChange={() => toggleWorkMode(mode)}
-                      />
-                      <span>{mode}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </FormCard>
-
-            {/* ACADEMIC INFORMATION */}
-            <FormCard title="Academic Information">
-              <FormField
-                label="University"
-                value={form.university}
-                onChange={(value) => updateField("university", value)}
-                placeholder="Enter your university"
-              />
-
-              <FormField
-                label="Major"
-                value={form.major}
-                onChange={(value) => updateField("major", value)}
-                placeholder="Enter your major"
-              />
-
-              <FormField
-                label="Semester"
-                value={form.semester}
-                onChange={(value) => updateField("semester", value)}
-                placeholder="Enter your semester"
-              />
-            </FormCard>
+        {loading ? (
+          <p className="ep-status" role="status">
+            Memuat profil…
+          </p>
+        ) : loadError ? (
+          <div className="ep-load-error" role="alert">
+            <p>{loadError}</p>
+            <Link href="/my-profile">Kembali ke My Profile</Link>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="edit-profile-grid">
+              {/* PERSONAL INFORMATION */}
+              <FormCard title="Personal Information">
+                <FormField
+                  id="ep-name"
+                  label="Full Name"
+                  value={form.name}
+                  onChange={(value) => updateField("name", value)}
+                  placeholder="Masukkan nama lengkap"
+                  maxLength={120}
+                  error={errors.name}
+                />
 
-          {message && (
-            <p className="edit-profile-message" role="status">
-              {message}
-            </p>
-          )}
+                <FormField
+                  id="ep-email"
+                  label="Email Address"
+                  value={session.account.email}
+                  type="email"
+                  readOnly
+                  hint="Email akun tidak bisa diubah di sini."
+                />
+              </FormCard>
 
-          {/* ACTION BUTTONS */}
-          <div className="edit-profile-actions">
-            <button
-              type="button"
-              className="edit-profile-discard"
-              onClick={handleDiscard}
-            >
-              Discard Changes
-            </button>
+              {/* CAREER PREFERENCES */}
+              <FormCard title="Career Preferences">
+                <FormField
+                  id="ep-interest"
+                  label="Career Interests"
+                  value={form.career_interest}
+                  onChange={(value) => updateField("career_interest", value)}
+                  placeholder="Software Engineer, UI/UX Designer"
+                  maxLength={300}
+                  error={errors.career_interest}
+                  hint="Pisahkan dengan koma."
+                />
 
-            <button type="submit" className="edit-profile-save">
-              Save Changes
-            </button>
-          </div>
-        </form>
+                <FormField
+                  id="ep-goal"
+                  label="6-Month Target"
+                  value={form.six_month_goal}
+                  onChange={(value) => updateField("six_month_goal", value)}
+                  placeholder="Mendapatkan magang di bidang teknologi"
+                  maxLength={1000}
+                  error={errors.six_month_goal}
+                />
+              </FormCard>
+
+              {/* ACADEMIC INFORMATION */}
+              <FormCard title="Academic Information">
+                <FormField
+                  id="ep-campus"
+                  label="University"
+                  value={form.campus}
+                  onChange={(value) => updateField("campus", value)}
+                  placeholder="Masukkan nama kampus"
+                  maxLength={180}
+                  error={errors.campus}
+                />
+
+                <FormField
+                  id="ep-major"
+                  label="Major"
+                  value={form.major}
+                  onChange={(value) => updateField("major", value)}
+                  placeholder="Masukkan jurusan"
+                  maxLength={180}
+                  error={errors.major}
+                />
+
+                <FormField
+                  id="ep-semester"
+                  label="Semester"
+                  value={form.semester}
+                  onChange={(value) => updateField("semester", value)}
+                  placeholder="0–20"
+                  type="number"
+                  error={errors.semester}
+                />
+              </FormCard>
+            </div>
+
+            {message && (
+              <p className="edit-profile-message ep-error" role="alert">
+                {message}
+              </p>
+            )}
+
+            {/* ACTION BUTTONS */}
+            <div className="edit-profile-actions">
+              <button
+                type="button"
+                className="edit-profile-discard"
+                onClick={() => router.push("/my-profile")}
+                disabled={saving}
+              >
+                Discard Changes
+              </button>
+
+              <button type="submit" className="edit-profile-save" disabled={saving}>
+                {saving ? "Menyimpan…" : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     </main>
   );

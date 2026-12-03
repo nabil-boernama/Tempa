@@ -1,0 +1,61 @@
+/* Gaya tambahan alur email akun (verifikasi, atur ulang kata sandi). Prefiks auth- supaya
+   tidak bentrok dengan globals.css. */
+
+.auth-message-success {
+  color: #12b76a;
+}
+
+.auth-message-error {
+  color: #d92d20;
+}
+
+/* Notice untuk akun yang emailnya belum terverifikasi. */
+.auth-verify-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #fedf89;
+  border-radius: 10px;
+  background: #fffaeb;
+  color: #93370d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.auth-verify-notice-text {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.auth-verify-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-verify-notice button {
+  padding: 6px 12px;
+  border: 1px solid #f79009;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #93370d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-verify-notice button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.auth-verify-notice .auth-verify-notice-dismiss {
+  border-color: transparent;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+}

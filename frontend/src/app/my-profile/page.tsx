@@ -342,7 +342,7 @@ export default function MyProfilePage() {
   if (!session) return null;
 
   const profile = {
-    fullName: saved?.name ?? "",
+    fullName: saved?.name || session.account.full_name || "",
     email: session.account.email,
     university: saved?.campus ?? "",
     major: saved?.major ?? "",
