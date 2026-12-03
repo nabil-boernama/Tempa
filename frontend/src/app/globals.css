@@ -3006,3 +3006,58 @@ svg {
     font-size: 12px;
   }
 }
+/* =========================================================
+   MY PROFILE — FORM EDIT
+   ========================================================= */
+button.profile-edit-button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.profile-edit-card {
+  margin-top: 24px;
+}
+
+.profile-edit-form {
+  max-width: 560px;
+}
+
+.profile-edit-form .login-message {
+  margin: 0;
+}
+
+.login-message.error {
+  color: #d92d20;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.profile-edit-actions .login-submit {
+  flex: 1;
+}
+
+.profile-cancel-button {
+  flex: 0 0 120px;
+  min-height: 50px;
+  border: 1px solid #d0d5dd;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: #344054;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-cancel-button:hover {
+  background: #f9fafb;
+}
+
+.profile-edit-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
