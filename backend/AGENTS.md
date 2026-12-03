@@ -17,12 +17,15 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
 - `app/api/` satu file per area: `auth` (register/login/Google/me, guard `CurrentUser`, `CurrentAdmin`,
   `CurrentSuperAdmin`), `profile`, `cv`, `jobs` (katalog publik, menyembunyikan lowongan nonaktif dan yang
   lewat tenggat; `admin_router` untuk laporan), `matching`, `personal_jobs` (My Jobs: ekstraksi, CRUD, status,
-  matching yang menyimpan `last_match`, laporan), `interview_sessions` (sesi 8 soal + report card),
-  `interview`, `speech`, `account_actions` (verifikasi email + reset password via SMTP), `admin_jobs`
+  matching yang menyimpan `last_match`, laporan), `interview_sessions` (sesi 8 soal + report card; `transcript-cleanup`
+  memperbaiki salah dengar istilah di transkrip suara untuk tiap pertanyaan, juga dipakai jalur audio),
+  `interview`, `speech` (TTS, transkripsi file, dan `POST /speech/token` token 10 menit untuk transkrip
+  streaming di browser), `account_actions` (verifikasi email + reset password via SMTP), `admin_jobs`
   (kurasi), `admin_users` (role + audit log).
 - `app/models.py` semua model SQLAlchemy; `app/audit.py` `record()` untuk audit log (ditambahkan ke sesi
   sebelum `commit`, jadi atomik dengan perubahannya).
-- `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding), `blob_storage.py` (Azure Blob/Azurite).
+- `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding; `azure_post` mengulang otomatis 2x
+  untuk 429/5xx karena Azure kadang membalas 500 sesaat), `blob_storage.py` (Azure Blob/Azurite).
 - `app/admin_cli.py`: `uv run python -m app.admin_cli set-role <email> <user|admin|super_admin>` — cara
   menunjuk super admin pertama (tercatat di audit log sebagai pelaku `cli`).
 - `migrations/versions/` Alembic, nomor berurutan (`0008_personal_job_last_match` terbaru).

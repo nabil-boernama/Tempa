@@ -1,14 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   createSession,
   errorText,
@@ -21,19 +14,31 @@ import {
   isComplete,
   submitAnswer,
   submitAudioAnswer,
+  cleanupTranscript,
   type JobOption,
   type SessionDetails,
   type SessionSummary,
   type Turn,
 } from "@/lib/interview";
+import { type LiveTranscriber, startLiveTranscription } from "@/lib/liveSpeech";
 import { useSession } from "@/lib/session";
 import { AnswerFeedback, AnswerReview, InterviewShell, ReportCardView } from "./_ui/InterviewUI";
 
 const MAX_ANSWER = 5000;
 const MAX_DESCRIPTION = 3500;
 const RECORD_TYPES = ["audio/webm", "audio/ogg", "audio/mp4"];
+// Token Azure Speech berlaku 10 menit; transkrip langsung dihentikan sebelum itu.
+const LIVE_LIMIT_MS = 9 * 60 * 1000;
 
 type ConfirmedCv = { id: string; filename: string };
+
+// Kata berhuruf kapital/angka atau singkatan (mis. SQL, Figma, SEO, UI/UX) dari teks lowongan.
+function fieldTerms(text: string): string[] {
+  const words = text.match(/[\p{L}\p{N}][\p{L}\p{N}+#./-]*/gu) ?? [];
+  return [
+    ...new Set(words.filter((word) => /[A-Z0-9]/.test(word.slice(1)) || /^[A-Z]/.test(word))),
+  ];
+}
 
 function SetupStep({
   jobs,
@@ -76,17 +81,16 @@ function SetupStep({
     }
   }
 
-  const canSubmit =
-    !starting && (effectiveMode === "job" ? Boolean(jobId) : Boolean(title.trim()));
+  const canSubmit = !starting && (effectiveMode === "job" ? Boolean(jobId) : Boolean(title.trim()));
 
   return (
     <div className="iv-setup">
       <article className="iv-card">
         <h2>Siapkan Sesi Gladi</h2>
         <p className="iv-muted">
-          AI menyusun 8 pertanyaan teknis dan situasional berdasarkan posisi, deskripsi
-          lowongan, dan CV yang sudah kamu konfirmasi. Jawab berurutan dengan mengetik atau
-          merekam suara; report card muncul setelah 8 pertanyaan terjawab.
+          AI menyusun 8 pertanyaan teknis dan situasional berdasarkan posisi, deskripsi lowongan,
+          dan CV yang sudah kamu konfirmasi. Jawab berurutan dengan mengetik atau merekam suara;
+          report card muncul setelah 8 pertanyaan terjawab.
         </p>
 
         <form className="iv-form" onSubmit={handleSubmit}>
@@ -162,8 +166,8 @@ function SetupStep({
             </label>
           ) : (
             <p className="iv-muted">
-              Belum ada CV terkonfirmasi. <Link href="/my-cv">Unggah dan konfirmasi CV</Link>{" "}
-              agar pertanyaan lebih personal.
+              Belum ada CV terkonfirmasi. <Link href="/my-cv">Unggah dan konfirmasi CV</Link> agar
+              pertanyaan lebih personal.
             </p>
           )}
 
@@ -231,10 +235,17 @@ export default function MockInterviewPage() {
   const [error, setError] = useState("");
 
   const [recording, setRecording] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
+  // "live": teks muncul saat bicara; "record": cadangan rekam lalu kirim.
+  const [recordMode, setRecordMode] = useState<"live" | "record">("live");
   const [voiceMessage, setVoiceMessage] = useState("");
   const [speaking, setSpeaking] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const liveRef = useRef<LiveTranscriber | null>(null);
+  // Teks yang sudah ada di kotak jawaban sebelum rekaman dimulai.
+  const liveBaseRef = useRef("");
+  const liveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const onRequestedSession = useEffectEvent((detail: SessionDetails) => openSession(detail));
@@ -273,6 +284,8 @@ export default function MockInterviewPage() {
 
   useEffect(
     () => () => {
+      void liveRef.current?.stop();
+      if (liveTimerRef.current) clearTimeout(liveTimerRef.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       audioRef.current?.pause();
     },
@@ -382,33 +395,115 @@ export default function MockInterviewPage() {
   async function startRecording() {
     setVoiceMessage("");
     setError("");
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    if (!token || !navigator.mediaDevices?.getUserMedia) {
       setError("Browser ini tidak mendukung perekaman. Silakan ketik jawabanmu.");
       return;
     }
+    let stream: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      const mimeType = RECORD_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunks.push(event.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        void sendRecording(new Blob(chunks, { type: recorder.mimeType }));
-      };
-      recorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setError("Izin mikrofon ditolak atau mikrofon tidak tersedia. Silakan ketik jawabanmu.");
+      return;
+    }
+    streamRef.current = stream;
+
+    const base = draft.trim() ? `${draft.trim()} ` : "";
+    liveBaseRef.current = base;
+    try {
+      liveRef.current = await startLiveTranscription(
+        token,
+        stream,
+        {
+          onText: (text) => setDraft(base + text),
+          onError: () =>
+            void stopLive(
+              "Transkrip langsung terputus. Teks yang sudah tertangkap tetap ada; rekam lagi atau ketik untuk melanjutkan.",
+            ),
+        },
+        // Istilah dari posisi dan pertanyaan ini dibantu dikenali, untuk lowongan apa pun.
+        fieldTerms(`${session?.job_title ?? ""} ${session?.next_question?.text ?? ""}`),
+      );
+      setRecordMode("live");
+      setRecording(true);
+      setVoiceMessage("Mendengarkan… teks muncul langsung saat kamu bicara.");
+      liveTimerRef.current = setTimeout(
+        () =>
+          void stopLive("Rekaman dihentikan otomatis setelah 9 menit. Periksa teksnya lalu kirim."),
+        LIVE_LIMIT_MS,
+      );
+      return;
+    } catch {
+      liveRef.current = null;
+    }
+
+    // Cadangan: transkrip langsung tidak tersedia, rekam lalu kirim seperti biasa.
+    if (typeof MediaRecorder === "undefined") {
+      stream.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      setError("Browser ini tidak mendukung perekaman. Silakan ketik jawabanmu.");
+      return;
+    }
+    const mimeType = RECORD_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.onstop = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      void sendRecording(new Blob(chunks, { type: recorder.mimeType }));
+    };
+    recorderRef.current = recorder;
+    recorder.start();
+    setRecordMode("record");
+    setRecording(true);
+    setVoiceMessage(
+      "Transkrip langsung tidak tersedia; jawaban direkam lalu ditranskrip setelah dihentikan.",
+    );
+  }
+
+  async function stopLive(message: string) {
+    const live = liveRef.current;
+    if (!live) return;
+    liveRef.current = null;
+    if (liveTimerRef.current) clearTimeout(liveTimerRef.current);
+    liveTimerRef.current = null;
+    setRecording(false);
+    const spoken = await live.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+
+    const base = liveBaseRef.current;
+    const question = session?.next_question;
+    if (!token || !session || !question || !spoken.trim()) {
+      setVoiceMessage(message);
+      return;
+    }
+    setDraft(base + spoken);
+    setCleaning(true);
+    setVoiceMessage("Merapikan transkrip (istilah yang salah dengar)…");
+    try {
+      const cleaned = await cleanupTranscript(token, session.id, question.number, spoken);
+      setDraft(base + cleaned);
+      setVoiceMessage(
+        cleaned === spoken
+          ? message
+          : "Transkrip sudah dirapikan AI: istilah yang salah dengar diperbaiki, isi jawaban tidak diubah. Periksa lalu klik Kirim jawaban.",
+      );
+    } catch {
+      setVoiceMessage(message);
+    } finally {
+      setCleaning(false);
     }
   }
 
   function stopRecording() {
+    if (liveRef.current) {
+      void stopLive("Transkrip selesai. Periksa atau perbaiki teksnya, lalu klik Kirim jawaban.");
+      return;
+    }
     recorderRef.current?.stop();
     recorderRef.current = null;
     setRecording(false);
@@ -499,7 +594,7 @@ export default function MockInterviewPage() {
 
   const question = session.next_question;
   const current = feedback ?? question;
-  const busy = submitting || recording;
+  const busy = submitting || recording || cleaning;
 
   return shell(
     <div className="iv-stack">
@@ -586,17 +681,22 @@ export default function MockInterviewPage() {
                   type="button"
                   className={`iv-record${recording ? " recording" : ""}`}
                   onClick={recording ? stopRecording : startRecording}
-                  disabled={submitting}
+                  disabled={submitting || cleaning}
                 >
                   <span aria-hidden="true" className="iv-record-dot" />
-                  {recording ? "Berhenti & kirim rekaman" : "Jawab dengan suara"}
+                  {recording
+                    ? recordMode === "live"
+                      ? "Berhenti merekam"
+                      : "Berhenti & kirim rekaman"
+                    : "Jawab dengan suara"}
                 </button>
                 <span className="iv-muted">
                   {draft.length}/{MAX_ANSWER}
                 </span>
               </div>
               <p className="iv-muted iv-hint">
-                Jawaban suara langsung ditranskrip dan dinilai setelah rekaman dihentikan.
+                Saat menjawab dengan suara, teks muncul langsung di kotak jawaban. Setelah berhenti,
+                periksa teksnya lalu klik Kirim jawaban.
               </p>
               {voiceMessage && (
                 <p className="iv-note" role="status">

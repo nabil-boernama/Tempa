@@ -1,19 +1,36 @@
 import math
+import time
 
 import httpx
 from fastapi import HTTPException
 
 from app.core.config import get_settings
 
+# Azure kadang membalas 500/503 sesaat (terlihat ~1 dari 12 panggilan gpt-6-luna) atau 429 saat
+# kuota per menit penuh; permintaan seperti itu aman diulang.
+retry_statuses = {429, 500, 502, 503, 504}
+retry_delays = (0.6, 1.5)
+
 
 def azure_post(url: str, *, headers: dict[str, str], **kwargs) -> httpx.Response:
-    try:
-        response = httpx.post(url, headers=headers, timeout=45, **kwargs)
-        response.raise_for_status()
-    except httpx.TimeoutException as exc:
-        raise HTTPException(504, "Layanan AI tidak merespons tepat waktu.") from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(502, "Layanan AI gagal memproses permintaan.") from exc
+    for attempt in range(len(retry_delays) + 1):
+        try:
+            response = httpx.post(url, headers=headers, timeout=45, **kwargs)
+        except httpx.TimeoutException as exc:
+            raise HTTPException(504, "Layanan AI tidak merespons tepat waktu.") from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(502, "Layanan AI tidak dapat dihubungi.") from exc
+        if response.status_code not in retry_statuses or attempt == len(retry_delays):
+            break
+        retry_after = response.headers.get("retry-after", "")
+        delay = float(retry_after) if retry_after.isdigit() else retry_delays[attempt]
+        time.sleep(min(delay, 5))
+    if response.status_code == 429:
+        raise HTTPException(503, "Kuota layanan AI sedang penuh. Coba lagi sebentar.")
+    if response.status_code >= 500:
+        raise HTTPException(502, "Server AI Azure sedang gangguan sementara.")
+    if response.is_error:
+        raise HTTPException(502, "Layanan AI menolak permintaan.")
     return response
 
 
