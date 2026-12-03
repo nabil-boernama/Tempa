@@ -7,3 +7,7 @@
 .env
 .env.*
 !.env.example
+
+# Secret yang dibuat infra/azure/deploy.sh
+.azure-pg-password
+.azure-jwt-secret
