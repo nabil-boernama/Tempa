@@ -19,6 +19,8 @@ const ACTION_LABELS: Record<string, string> = {
   "job.activate": "Mengaktifkan lowongan",
   "job.deactivate": "Menonaktifkan lowongan",
   "user.role_change": "Mengubah role",
+  "job_report.resolve": "Menyelesaikan laporan lowongan",
+  "job_report.reopen": "Membuka lagi laporan lowongan",
 };
 
 const FIELD_LABELS: Record<string, string> = {
