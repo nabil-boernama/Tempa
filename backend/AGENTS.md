@@ -26,6 +26,9 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
   sebelum `commit`, jadi atomik dengan perubahannya).
 - `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding; `azure_post` mengulang otomatis 2x
   untuk 429/5xx karena Azure kadang membalas 500 sesaat), `blob_storage.py` (Azure Blob/Azurite).
+  `job_source.py` mengambil teks lowongan dari tautan untuk `/my-jobs/extract`: hanya HTTPS ke alamat publik
+  (alamat DNS non-publik dilewati, koneksi ke IP publik yang sudah dicek), HTML/teks maks 512 KiB, PDF maks
+  8 MiB dengan penanda `#page=N` sebagai halaman awal.
 - `app/admin_cli.py`: `uv run python -m app.admin_cli set-role <email> <user|admin|super_admin>` — cara
   menunjuk super admin pertama (tercatat di audit log sebagai pelaku `cli`).
 - `migrations/versions/` Alembic, nomor berurutan. `0009_profile_contact_preferences`: telepon, tanggal lahir,
