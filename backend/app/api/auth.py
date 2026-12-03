@@ -1,0 +1,114 @@
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+from uuid import UUID
+
+import jwt
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pwdlib import PasswordHash
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.core.config import get_settings
+from app.db import Db
+from app.models import User
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+bearer = HTTPBearer(auto_error=False)
+password_hash = PasswordHash.recommended()
+dummy_hash = password_hash.hash("tempa-unknown-account")
+issuer = "tempa-api"
+
+
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class Account(BaseModel):
+    id: UUID
+    email: EmailStr
+
+
+def signing_key() -> str:
+    key = get_settings().jwt_secret.get_secret_value()
+    if len(key.encode()) < 32:
+        raise HTTPException(503, "Autentikasi belum dikonfigurasi.")
+    return key
+
+
+def invalid_credentials() -> HTTPException:
+    return HTTPException(401, "Kredensial tidak valid.", headers={"WWW-Authenticate": "Bearer"})
+
+
+def issue_token(user: User, key: str) -> Token:
+    now = datetime.now(UTC)
+    token = jwt.encode(
+        {"sub": str(user.id), "iss": issuer, "iat": now, "exp": now + timedelta(hours=1)},
+        key,
+        algorithm="HS256",
+    )
+    return Token(access_token=token)
+
+
+def get_current_user(
+    db: Db, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+) -> User:
+    if credentials is None:
+        raise invalid_credentials()
+    try:
+        claims = jwt.decode(
+            credentials.credentials,
+            signing_key(),
+            algorithms=["HS256"],
+            issuer=issuer,
+            options={"require": ["sub", "iss", "iat", "exp"]},
+        )
+        user_id = UUID(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError) as exc:
+        raise invalid_credentials() from exc
+    user = db.get(User, user_id)
+    if user is None:
+        raise invalid_credentials()
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@router.post("/register", response_model=Token, status_code=201)
+def register(credentials: Credentials, db: Db) -> Token:
+    key = signing_key()
+    if len(credentials.password) < 8:
+        raise HTTPException(422, "Kata sandi harus terdiri dari minimal 8 karakter.")
+    user = User(
+        email=credentials.email.lower(), password_hash=password_hash.hash(credentials.password)
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Alamat email sudah terdaftar.") from exc
+    return issue_token(user, key)
+
+
+@router.post("/login", response_model=Token)
+def login(credentials: Credentials, db: Db) -> Token:
+    key = signing_key()
+    user = db.scalar(select(User).where(User.email == credentials.email.lower()))
+    valid = password_hash.verify(credentials.password, user.password_hash if user else dummy_hash)
+    if user is None or not valid:
+        raise invalid_credentials()
+    return issue_token(user, key)
+
+
+@router.get("/me", response_model=Account)
+def me(user: CurrentUser) -> User:
+    return user
