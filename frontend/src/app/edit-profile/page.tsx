@@ -13,6 +13,7 @@ type IconName =
   | "profile"
   | "file"
   | "briefcase"
+  | "saved"
   | "chart"
   | "interview"
   | "history"
@@ -39,6 +40,12 @@ function Icon({ name }: { name: IconName }) {
       <>
         <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
         <path d="M14 3v6h5M8 13h8M8 17h6" />
+      </>
+    ),
+    saved: (
+      <>
+        <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
+        <path d="m9 10 2 2 4-4" />
       </>
     ),
     briefcase: (
@@ -105,6 +112,7 @@ const navigation = [
     href: "/job-vacancies",
     icon: "briefcase" as const,
   },
+  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
   { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
   {
     label: "Mock Interview",
@@ -242,7 +250,11 @@ export default function EditProfilePage() {
     let cancelled = false;
     fetchProfile(session.token)
       .then((profile) => {
-        if (!cancelled) setForm(toForm(profile));
+        if (cancelled) return;
+        const next = toForm(profile);
+        // Nama dari pendaftaran dipakai sebagai isian awal bila profil belum punya nama.
+        if (!next.name && session.account.full_name) next.name = session.account.full_name;
+        setForm(next);
       })
       .catch((error) => {
         if (!cancelled)
