@@ -48,8 +48,16 @@ class Profile(Base):
     campus: Mapped[str] = mapped_column(String(180))
     major: Mapped[str] = mapped_column(String(180))
     semester: Mapped[int]
+    # Ditampilkan sebagai "Posisi Pekerjaan yang Diinginkan" di Figma.
     career_interest: Mapped[str] = mapped_column(String(300))
     six_month_goal: Mapped[str] = mapped_column(String(1000))
+    phone: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    birth_date: Mapped[date | None] = mapped_column(nullable=True)
+    location: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    job_type: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    industry: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    preferred_location: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    work_modes: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
 
 
 class CV(Base):
