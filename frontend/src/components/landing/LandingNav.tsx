@@ -1,49 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-const SECTIONS = [
-  { id: "home", label: "Beranda" },
-  { id: "features", label: "Fitur" },
-  { id: "about", label: "Tentang" },
+export const LANDING_PAGES = [
+  { href: "/", label: "Beranda" },
+  { href: "/fitur", label: "Fitur" },
+  { href: "/tentang", label: "Tentang" },
 ];
 
-// Menu aktif mengikuti section yang sedang terlihat saat halaman di-scroll.
+// Setiap menu adalah halaman sendiri; menu aktif mengikuti URL.
 export function LandingNav() {
-  const [active, setActive] = useState("home");
-
-  useEffect(() => {
-    function update() {
-      const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
-      if (atBottom) return setActive(SECTIONS[SECTIONS.length - 1].id);
-      let current = SECTIONS[0].id;
-      for (const { id } of SECTIONS) {
-        const section = document.getElementById(id);
-        if (section && section.getBoundingClientRect().top <= 140) current = id;
-      }
-      setActive(current);
-    }
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
+  const pathname = usePathname();
   return (
     <nav className="nav-links" aria-label="Navigasi utama">
-      {SECTIONS.map(({ id, label }) => (
-        <a
-          key={id}
-          href={`#${id}`}
-          className={active === id ? "active" : undefined}
-          aria-current={active === id ? "location" : undefined}
-        >
-          {label}
-        </a>
-      ))}
+      {LANDING_PAGES.map(({ href, label }) => {
+        const active = pathname === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={active ? "active" : undefined}
+            aria-current={active ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

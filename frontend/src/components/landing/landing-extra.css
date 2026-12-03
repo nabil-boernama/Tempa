@@ -7,12 +7,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-#home,
-#features,
-#about {
-  scroll-margin-top: 96px;
-}
-
 .features-intro {
   padding-bottom: 72px;
 }
