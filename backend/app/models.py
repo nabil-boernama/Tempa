@@ -33,6 +33,8 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(16), default="user", server_default="user")
     email_verified: Mapped[bool] = mapped_column(default=False)
     token_version: Mapped[int] = mapped_column(default=0)
+    # Nama lengkap dari form daftar atau klaim `name` Google; kosong untuk akun lama.
+    full_name: Mapped[str | None] = mapped_column(String(120))
 
 
 class Profile(Base):

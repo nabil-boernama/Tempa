@@ -28,6 +28,11 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class Registration(Credentials):
+    # Opsional supaya klien lama yang hanya mengirim email + kata sandi tetap berfungsi.
+    full_name: str | None = Field(default=None, max_length=120)
+
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -47,6 +52,7 @@ class Account(BaseModel):
     email: EmailStr
     role: Role
     email_verified: bool
+    full_name: str | None
 
 
 def signing_key() -> str:
@@ -117,13 +123,21 @@ CurrentAdmin = Annotated[User, Depends(get_current_admin)]
 CurrentSuperAdmin = Annotated[User, Depends(get_current_super_admin)]
 
 
+def clean_name(value: object) -> str | None:
+    # Rapikan spasi; nama kosong disimpan sebagai NULL.
+    name = " ".join(str(value or "").split())[:120]
+    return name or None
+
+
 @router.post("/register", response_model=Token, status_code=201)
-def register(credentials: Credentials, db: Db) -> Token:
+def register(credentials: Registration, db: Db) -> Token:
     key = signing_key()
     if len(credentials.password) < 8:
         raise HTTPException(422, "Kata sandi harus terdiri dari minimal 8 karakter.")
     user = User(
-        email=credentials.email.lower(), password_hash=password_hash.hash(credentials.password)
+        email=credentials.email.lower(),
+        password_hash=password_hash.hash(credentials.password),
+        full_name=clean_name(credentials.full_name),
     )
     db.add(user)
     try:
@@ -177,14 +191,24 @@ def google_login(data: GoogleCredential, db: Db) -> Token:
         raise HTTPException(503, "Login Google belum dikonfigurasi.")
     claims = verify_google_token(data.credential, client_id)
     google_sub, email = str(claims["sub"]), str(claims["email"]).lower()
+    name = clean_name(claims.get("name"))
     user = db.scalar(select(User).where(User.google_sub == google_sub))
     if user is not None:
+        if user.full_name is None and name:
+            user.full_name = name
+            db.commit()
         return issue_token(user, key)
     if db.scalar(select(User.id).where(User.email == email)) is not None:
         # Tidak digabung otomatis: akun email-password belum memverifikasi kepemilikan email,
         # jadi penggabungan otomatis membuka celah pengambilalihan akun.
         raise HTTPException(409, "Email sudah terdaftar. Masuk dengan email dan kata sandi.")
-    user = User(email=email, password_hash=None, google_sub=google_sub, email_verified=True)
+    user = User(
+        email=email,
+        password_hash=None,
+        google_sub=google_sub,
+        email_verified=True,
+        full_name=name,
+    )
     db.add(user)
     try:
         db.commit()
