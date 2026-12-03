@@ -24,7 +24,8 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
   (kurasi), `admin_users` (role + audit log).
 - `app/models.py` semua model SQLAlchemy; `app/audit.py` `record()` untuk audit log (ditambahkan ke sesi
   sebelum `commit`, jadi atomik dengan perubahannya).
-- `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding), `blob_storage.py` (Azure Blob/Azurite).
+- `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding; `azure_post` mengulang otomatis 2x
+  untuk 429/5xx karena Azure kadang membalas 500 sesaat), `blob_storage.py` (Azure Blob/Azurite).
 - `app/admin_cli.py`: `uv run python -m app.admin_cli set-role <email> <user|admin|super_admin>` — cara
   menunjuk super admin pertama (tercatat di audit log sebagai pelaku `cli`).
 - `migrations/versions/` Alembic, nomor berurutan (`0008_personal_job_last_match` terbaru).

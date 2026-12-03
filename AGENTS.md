@@ -46,7 +46,8 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   Skill Analysis (hasil matching terakhir disimpan per lowongan di server), dashboard data asli, sesi
   wawancara 8 pertanyaan + report card + riwayat, panel admin (lowongan, laporan + pelapor, pengguna &
   role, audit log).
-- AI: Azure OpenAI deployment `tempa-chat` (gpt-5.4-mini) dan `tempa-embedding`
+- AI: Azure OpenAI deployment `tempa-chat` (gpt-6-luna sejak 4 Des 2026, diganti Nabil di Azure;
+  nama deployment tetap sehingga env tidak berubah) dan `tempa-embedding`
   (text-embedding-3-small); Azure Speech untuk baca pertanyaan dan jawaban suara
   (teks muncul langsung saat bicara, salah dengar istilah dirapikan AI sebelum dinilai;
   cadangan rekam lalu kirim).
