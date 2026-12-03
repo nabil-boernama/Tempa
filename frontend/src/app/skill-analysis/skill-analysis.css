@@ -14,7 +14,8 @@
 .sa-header h1 {
   margin: 0;
   color: var(--heading);
-  font-size: 26px;
+  font-size: 28px;
+  font-weight: 700;
 }
 
 .sa-header p {
@@ -36,6 +37,7 @@
   margin: 0 0 14px;
   color: var(--heading);
   font-size: 18px;
+  font-weight: 600;
 }
 
 .sa-card h3 {
@@ -164,6 +166,9 @@
 }
 
 .sa-stat {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   padding: 20px 22px;
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -182,7 +187,7 @@
 }
 
 .sa-stat h2 {
-  margin: 14px 0 6px;
+  margin: 0 0 6px;
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -196,7 +201,7 @@
 }
 
 .sa-stat-value strong {
-  color: var(--heading);
+  color: var(--primary);
   font-size: 32px;
   line-height: 1.1;
 }
@@ -339,6 +344,7 @@
   margin: 0;
   color: var(--heading);
   font-size: 18px;
+  font-weight: 600;
 }
 
 .sa-section-heading .sa-muted {
@@ -449,5 +455,58 @@
   .sa-picker-row {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+/* Dua kolom seperti Figma: Kemampuan Saya | Kemampuan yang Perlu Ditingkatkan. */
+.sa-stat-icon {
+  flex: 0 0 auto;
+}
+
+.sa-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.sa-two-col .sa-levels {
+  grid-template-columns: 1fr;
+}
+
+.sa-see-all {
+  display: block;
+  margin: 14px 0 0 auto;
+}
+
+.sa-card h2 + .sa-gap-intro {
+  margin: -8px 0 14px;
+}
+
+.sa-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-gaps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sa-gap-name {
+  flex: 1;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 1080px) {
+  .sa-two-col {
+    grid-template-columns: 1fr;
   }
 }
