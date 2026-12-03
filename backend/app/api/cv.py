@@ -1,9 +1,10 @@
 from datetime import datetime
 from io import BytesIO
 from typing import Annotated
-from uuid import UUID
+from urllib.parse import quote
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -13,6 +14,7 @@ from app.api.auth import CurrentUser
 from app.db import Db
 from app.models import CV
 from app.services.azure_ai import request_json
+from app.services.blob_storage import CVStorageDep, StorageError, StoredFileMissing
 
 router = APIRouter(prefix="/cvs", tags=["CV"])
 max_pdf_size = 5 * 1024 * 1024
@@ -77,7 +79,9 @@ def read_pdf(data: bytes) -> str:
 
 
 @router.post("", response_model=CVDetails, status_code=201)
-def upload_cv(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()]) -> CV:
+def upload_cv(
+    user: CurrentUser, db: Db, storage: CVStorageDep, file: Annotated[UploadFile, File()]
+) -> CV:
     data = file.file.read(max_pdf_size + 1)
     if len(data) > max_pdf_size:
         raise HTTPException(413, "Ukuran PDF maksimal 5 MiB.")
@@ -89,14 +93,29 @@ def upload_cv(user: CurrentUser, db: Db, file: Annotated[UploadFile, File()]) ->
     except ValidationError as exc:
         raise HTTPException(502, "Struktur hasil ekstraksi CV tidak valid.") from exc
     filename = (file.filename or "cv.pdf").replace("\\", "/").rsplit("/", 1)[-1]
+    cv_id = uuid4()
+    blob_name = f"{user_id}/{cv_id}.pdf"
+    try:
+        storage.upload(blob_name, data)
+    except StorageError as exc:
+        raise HTTPException(502, "Penyimpanan CV gagal. Coba lagi.") from exc
     cv = CV(
+        id=cv_id,
         user_id=user_id,
         filename=filename[:255] or "cv.pdf",
-        pdf=data,
+        blob_name=blob_name,
         extracted=extracted.model_dump(),
     )
     db.add(cv)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        try:  # Jangan tinggalkan file yatim jika baris CV gagal disimpan.
+            storage.delete(blob_name)
+        except StorageError:
+            pass
+        raise
     return cv
 
 
@@ -109,6 +128,33 @@ def list_cvs(user: CurrentUser, db: Db) -> list[CV]:
 @router.get("/{cv_id}", response_model=CVDetails)
 def cv_details(cv_id: UUID, user: CurrentUser, db: Db) -> CV:
     return get_owned_cv(db, user.id, cv_id)
+
+
+@router.get("/{cv_id}/file", response_class=Response)
+def download_cv(cv_id: UUID, user: CurrentUser, db: Db, storage: CVStorageDep) -> Response:
+    cv = get_owned_cv(db, user.id, cv_id)
+    filename, blob_name = cv.filename, cv.blob_name
+    # Kolom pdf (deferred) hanya dimuat untuk CV lama yang belum ada di Blob.
+    data = cv.pdf if blob_name is None else None
+    db.rollback()  # Lepaskan koneksi database selama mengunduh dari Blob.
+    if blob_name is not None:
+        try:
+            data = storage.download(blob_name)
+        except StoredFileMissing:
+            data = None
+        except StorageError as exc:
+            raise HTTPException(502, "File CV tidak dapat diambil. Coba lagi.") from exc
+    if data is None:
+        raise HTTPException(404, "File CV tidak ditemukan.")
+    return Response(
+        data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.put("/{cv_id}/extraction", response_model=CVDetails)
