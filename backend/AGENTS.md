@@ -18,7 +18,8 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
   `CurrentSuperAdmin`), `profile`, `cv`, `jobs` (katalog publik, menyembunyikan lowongan nonaktif dan yang
   lewat tenggat; `admin_router` untuk laporan), `matching`, `personal_jobs` (My Jobs: ekstraksi, CRUD, status,
   matching yang menyimpan `last_match`, laporan), `interview_sessions` (sesi 8 soal + report card),
-  `interview`, `speech`, `account_actions` (verifikasi email + reset password via SMTP), `admin_jobs`
+  `interview`, `speech` (TTS, transkripsi file, dan `POST /speech/token` token 10 menit untuk transkrip
+  streaming di browser), `account_actions` (verifikasi email + reset password via SMTP), `admin_jobs`
   (kurasi), `admin_users` (role + audit log).
 - `app/models.py` semua model SQLAlchemy; `app/audit.py` `record()` untuk audit log (ditambahkan ke sesi
   sebelum `commit`, jadi atomik dengan perubahannya).

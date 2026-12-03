@@ -47,7 +47,8 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   wawancara 8 pertanyaan + report card + riwayat, panel admin (lowongan, laporan + pelapor, pengguna &
   role, audit log).
 - AI: Azure OpenAI deployment `tempa-chat` (gpt-5.4-mini) dan `tempa-embedding`
-  (text-embedding-3-small); Azure Speech untuk baca pertanyaan dan jawaban suara.
+  (text-embedding-3-small); Azure Speech untuk baca pertanyaan dan jawaban suara
+  (teks muncul langsung saat bicara; cadangan rekam lalu kirim).
 - Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
   tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Interview History
   dan Mock Interview versi Figma terbaru Yuki.
