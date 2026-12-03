@@ -102,6 +102,8 @@ def set_report_state(job_id: UUID, data: ReportState, admin: CurrentAdmin, db: D
     if report.resolved != data.resolved:
         report.resolved = data.resolved
         action = "job_report.resolve" if data.resolved else "job_report.reopen"
-        record(db, admin, action, "job_report", str(job_id))
+        job = db.get(PersonalJob, report.job_id)
+        details = {"title": job.title} if job else {}
+        record(db, admin, action, "job_report", str(job_id), details)
         db.commit()
     return data
