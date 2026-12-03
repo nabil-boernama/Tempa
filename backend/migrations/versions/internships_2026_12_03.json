@@ -1,0 +1,859 @@
+[
+  {
+    "id": "kemenpar-01",
+    "title": "Administrasi biro SDM",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro SDM dan Organisasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro SDM dan Organisasi. Bidang pendidikan dalam pengumuman mencakup administrasi publik dan manajemen.",
+    "skill_tags": [
+      "Administrasi",
+      "Pengelolaan dokumen"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-02",
+    "title": "Administrasi perencanaan ASN",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro SDM dan Organisasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro SDM dan Organisasi. Bidang pendidikan dalam pengumuman mencakup manajemen.",
+    "skill_tags": [
+      "Perencanaan SDM",
+      "Administrasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-03",
+    "title": "Pengelolaan proses bisnis dan SOP",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro SDM dan Organisasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro SDM dan Organisasi. Bidang pendidikan dalam pengumuman mencakup administrasi bisnis.",
+    "skill_tags": [
+      "Pemetaan proses bisnis",
+      "Penyusunan SOP"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-04",
+    "title": "Dukungan teknologi informasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro SDM dan Organisasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro SDM dan Organisasi. Bidang pendidikan dalam pengumuman mencakup informatika.",
+    "skill_tags": [
+      "IT Support",
+      "Pemecahan masalah teknis"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-05",
+    "title": "Pemeliharaan barang milik negara",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro Umum dan Hukum",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro Umum dan Hukum. Bidang pendidikan dalam pengumuman mencakup ilmu informasi dan perpustakaan.",
+    "skill_tags": [
+      "Inventaris aset",
+      "Dokumentasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-06",
+    "title": "Pengelolaan arsip perencanaan",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro Perencanaan dan Keuangan",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro Perencanaan dan Keuangan. Bidang pendidikan dalam pengumuman mencakup kearsipan.",
+    "skill_tags": [
+      "Kearsipan",
+      "Pengelolaan dokumen"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-07",
+    "title": "Penyusunan materi pimpinan",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro Perencanaan dan Keuangan",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro Perencanaan dan Keuangan. Bidang pendidikan dalam pengumuman mencakup DKV dan desain grafis.",
+    "skill_tags": [
+      "Desain grafis",
+      "Presentasi visual"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-08",
+    "title": "Keamanan siber dan TI",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro Data dan Sistem Informasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro Data dan Sistem Informasi. Bidang pendidikan dalam pengumuman mencakup ilmu komputer dan sistem informasi.",
+    "skill_tags": [
+      "Keamanan informasi",
+      "Keamanan jaringan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-09",
+    "title": "Pengelolaan arsip biro data",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Biro Data dan Sistem Informasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Biro Data dan Sistem Informasi. Bidang pendidikan dalam pengumuman mencakup kearsipan.",
+    "skill_tags": [
+      "Kearsipan",
+      "Pengelolaan dokumen"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-10",
+    "title": "Administrasi kepegawaian",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Inspektorat",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Inspektorat. Bidang pendidikan dalam pengumuman mencakup manajemen SDM dan administrasi negara.",
+    "skill_tags": [
+      "Administrasi kepegawaian",
+      "Pengelolaan data SDM"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-11",
+    "title": "Dukungan TI audiovisual",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Peningkatan Kapasitas SDM Aparatur dan Pendidikan Vokasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Peningkatan Kapasitas SDM Aparatur dan Pendidikan Vokasi. Bidang pendidikan dalam pengumuman mencakup teknologi informasi dan ilmu komputer.",
+    "skill_tags": [
+      "IT Support",
+      "Perangkat audiovisual"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-12",
+    "title": "Dukungan perencanaan dan keuangan destinasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Pengembangan Destinasi dan Infrastruktur",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Pengembangan Destinasi dan Infrastruktur. Bidang pendidikan dalam pengumuman mencakup DKV.",
+    "skill_tags": [
+      "Visualisasi informasi",
+      "Desain grafis"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-13",
+    "title": "Dukungan umum, SDM, hukum, dan organisasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Pengembangan Destinasi dan Infrastruktur",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Pengembangan Destinasi dan Infrastruktur. Bidang pendidikan dalam pengumuman mencakup kearsipan dan ilmu perpustakaan.",
+    "skill_tags": [
+      "Kearsipan",
+      "Pengelolaan rekod"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-14",
+    "title": "Pendampingan perancangan kawasan pariwisata",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Perancangan Destinasi Pariwisata",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Perancangan Destinasi Pariwisata. Bidang pendidikan dalam pengumuman mencakup destinasi pariwisata.",
+    "skill_tags": [
+      "Perencanaan destinasi",
+      "Analisis kawasan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-15",
+    "title": "Pengembangan web full-stack untuk destinasi wisata",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Perancangan Destinasi Pariwisata",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Perancangan Destinasi Pariwisata. Bidang pendidikan dalam pengumuman mencakup teknik informatika dan sistem informasi.",
+    "skill_tags": [
+      "Full-stack web development",
+      "Pengembangan backend"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-16",
+    "title": "Pemberdayaan masyarakat destinasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Pemberdayaan Masyarakat Destinasi Pariwisata",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pemberdayaan Masyarakat Destinasi Pariwisata. Bidang pendidikan dalam pengumuman mencakup pariwisata.",
+    "skill_tags": [
+      "Pemberdayaan masyarakat",
+      "Perencanaan pariwisata"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-17",
+    "title": "Dukungan hukum industri dan investasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Industri dan Investasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Industri dan Investasi. Bidang pendidikan dalam pengumuman mencakup hukum.",
+    "skill_tags": [
+      "Riset hukum",
+      "Pengelolaan dokumen hukum"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-18",
+    "title": "Analisis sumber daya manusia",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Industri dan Investasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Industri dan Investasi. Bidang pendidikan dalam pengumuman mencakup manajemen SDM dan psikologi.",
+    "skill_tags": [
+      "Analisis SDM",
+      "Pengelolaan data SDM"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-19",
+    "title": "Dukungan keuangan industri dan investasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Industri dan Investasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Industri dan Investasi. Bidang pendidikan dalam pengumuman mencakup akuntansi dan ekonomi.",
+    "skill_tags": [
+      "Akuntansi",
+      "Pelaporan keuangan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-20",
+    "title": "Komunikasi publik industri dan investasi",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Sekretariat Deputi Industri dan Investasi",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Industri dan Investasi. Bidang pendidikan dalam pengumuman mencakup komunikasi dan hubungan masyarakat.",
+    "skill_tags": [
+      "Komunikasi publik",
+      "Hubungan masyarakat"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-21",
+    "title": "Analisis kebijakan standardisasi usaha",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Standardisasi dan Sertifikasi Usaha",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Standardisasi dan Sertifikasi Usaha. Bidang pendidikan dalam pengumuman mencakup pariwisata, administrasi publik, dan hukum.",
+    "skill_tags": [
+      "Analisis kebijakan",
+      "Standardisasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-22",
+    "title": "Dukungan hukum pariwisata berkelanjutan",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Manajemen Usaha Pariwisata Berkelanjutan",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Manajemen Usaha Pariwisata Berkelanjutan. Bidang pendidikan dalam pengumuman mencakup hukum.",
+    "skill_tags": [
+      "Riset hukum",
+      "Analisis regulasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-23",
+    "title": "Dukungan teknik lingkungan pariwisata",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Manajemen Usaha Pariwisata Berkelanjutan",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Manajemen Usaha Pariwisata Berkelanjutan. Bidang pendidikan dalam pengumuman mencakup teknik lingkungan dan ilmu lingkungan.",
+    "skill_tags": [
+      "Analisis lingkungan",
+      "Pengelolaan lingkungan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=9",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenpar-24",
+    "title": "Pengelolaan statistik pemasaran pariwisata",
+    "organization": "Kementerian Pariwisata",
+    "unit": "Asisten Deputi Pemasaran Pariwisata Mancanegara I",
+    "location": "Jakarta Pusat",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pemasaran Pariwisata Mancanegara I. Bidang pendidikan dalam pengumuman mencakup statistika.",
+    "skill_tags": [
+      "Statistika",
+      "Analisis data"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-11-27",
+    "application_deadline": "2026-12-01",
+    "source_url": "https://api.kemenpar.go.id/storage/app/uploads/public/6b0/bd5/b31/6b0bd5b31224c065417535.pdf#page=10",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-01",
+    "title": "Telaah teknis manajemen kinerja",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Manajemen Kinerja dan Kerja Sama",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Manajemen Kinerja dan Kerja Sama. Bidang pendidikan dalam pengumuman mencakup ekonomi, administrasi publik, dan logistik.",
+    "skill_tags": [
+      "Analisis kebijakan",
+      "Manajemen kinerja"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-02",
+    "title": "Pengelolaan data dan sistem informasi",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Manajemen Kinerja dan Kerja Sama",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Manajemen Kinerja dan Kerja Sama. Bidang pendidikan dalam pengumuman mencakup informatika dan sistem informasi.",
+    "skill_tags": [
+      "Pengelolaan data",
+      "Sistem informasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-03",
+    "title": "Telaah peraturan perundang-undangan",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Hukum dan Organisasi",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Hukum dan Organisasi. Bidang pendidikan dalam pengumuman mencakup hukum.",
+    "skill_tags": [
+      "Riset hukum",
+      "Analisis regulasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-04",
+    "title": "Telaah teknis administrasi organisasi",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Hukum dan Organisasi",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Hukum dan Organisasi. Bidang pendidikan dalam pengumuman mencakup administrasi negara dan manajemen.",
+    "skill_tags": [
+      "Administrasi publik",
+      "Analisis organisasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-05",
+    "title": "Komunikasi publik dan pengelolaan informasi",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Komunikasi, Layanan Informasi, dan Persidangan",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Komunikasi, Layanan Informasi, dan Persidangan. Bidang pendidikan dalam pengumuman mencakup komunikasi dan hubungan masyarakat.",
+    "skill_tags": [
+      "Komunikasi publik",
+      "Pengelolaan informasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-06",
+    "title": "Pengelolaan arsip rumah tangga",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Umum dan SDM, Bagian Rumah Tangga",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Umum dan SDM, Bagian Rumah Tangga. Bidang pendidikan dalam pengumuman mencakup kearsipan dan ilmu perpustakaan.",
+    "skill_tags": [
+      "Kearsipan",
+      "Manajemen rekod"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-07",
+    "title": "Pengelolaan layanan rumah tangga",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Umum dan SDM, Bagian Rumah Tangga",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Umum dan SDM, Bagian Rumah Tangga. Bidang pendidikan dalam pengumuman mencakup administrasi, manajemen, dan akuntansi.",
+    "skill_tags": [
+      "Administrasi layanan",
+      "Pengelolaan dokumen"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-08",
+    "title": "Pengelolaan keuangan operasional",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Umum dan SDM, Kelompok Kerja Keuangan",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Umum dan SDM, Kelompok Kerja Keuangan. Bidang pendidikan dalam pengumuman mencakup akuntansi.",
+    "skill_tags": [
+      "Akuntansi",
+      "Pelaporan keuangan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-09",
+    "title": "Pengelolaan SDM",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Umum dan SDM, Kelompok Kerja Manajemen SDM",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Umum dan SDM, Kelompok Kerja Manajemen SDM. Bidang pendidikan dalam pengumuman mencakup manajemen SDM dan psikologi.",
+    "skill_tags": [
+      "Manajemen SDM",
+      "Administrasi kepegawaian"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-10",
+    "title": "Digitalisasi manajemen SDM",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Biro Umum dan SDM, Kelompok Kerja Manajemen SDM",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Biro Umum dan SDM, Kelompok Kerja Manajemen SDM. Bidang pendidikan dalam pengumuman mencakup teknik informatika.",
+    "skill_tags": [
+      "Digitalisasi proses",
+      "Sistem informasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=5",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-11",
+    "title": "Komunikasi publik inspektorat",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Inspektorat, Bagian Tata Usaha",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Inspektorat, Bagian Tata Usaha. Bidang pendidikan dalam pengumuman mencakup komunikasi dan hubungan masyarakat.",
+    "skill_tags": [
+      "Komunikasi publik",
+      "Pengelolaan informasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-12",
+    "title": "Pengelolaan program pengembangan BUMN",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Sekretariat Deputi Pengembangan Usaha BUMN",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Sekretariat Deputi Pengembangan Usaha BUMN. Bidang pendidikan dalam pengumuman mencakup manajemen dan administrasi publik.",
+    "skill_tags": [
+      "Manajemen program",
+      "Administrasi publik"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-13",
+    "title": "Telaah teknis hukum BUMN pariwisata dan telekomunikasi",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan BUMN Pariwisata dan Telekomunikasi",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan BUMN Pariwisata dan Telekomunikasi. Bidang pendidikan dalam pengumuman mencakup hukum.",
+    "skill_tags": [
+      "Riset hukum",
+      "Analisis regulasi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-14",
+    "title": "Telaah teknis BUMN energi dan sumber daya mineral",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan BUMN Energi dan SDM",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan BUMN Energi dan SDM. Bidang pendidikan dalam pengumuman mencakup ekonomi dan teknik pertambangan.",
+    "skill_tags": [
+      "Analisis sektor energi",
+      "Analisis kebijakan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-15",
+    "title": "Telaah teknis BUMN manufaktur dan agro",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan BUMN Manufaktur, Agro, Farmasi, dan Kesehatan",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan BUMN Manufaktur, Agro, Farmasi, dan Kesehatan. Bidang pendidikan dalam pengumuman mencakup ekonomi dan teknik industri.",
+    "skill_tags": [
+      "Analisis industri",
+      "Analisis ekonomi"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-16",
+    "title": "Telaah teknis BUMN infrastruktur dan logistik",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan BUMN Infrastruktur dan Logistik",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan BUMN Infrastruktur dan Logistik. Bidang pendidikan dalam pengumuman mencakup ekonomi, logistik, dan perencanaan wilayah.",
+    "skill_tags": [
+      "Analisis logistik",
+      "Analisis kebijakan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-17",
+    "title": "Telaah teknis BUMN jasa keuangan",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan BUMN Jasa Keuangan dan Usaha Bisnis",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan BUMN Jasa Keuangan dan Usaha Bisnis. Bidang pendidikan dalam pengumuman mencakup ekonomi, manajemen, dan akuntansi.",
+    "skill_tags": [
+      "Analisis keuangan",
+      "Analisis bisnis"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-18",
+    "title": "Telaah teknis kerja sama ekonomi regional",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Kerja Sama Ekonomi Regional",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Kerja Sama Ekonomi Regional. Bidang pendidikan dalam pengumuman mencakup hubungan internasional.",
+    "skill_tags": [
+      "Hubungan internasional",
+      "Analisis kebijakan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-19",
+    "title": "Telaah teknis investasi dan hilirisasi",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Percepatan Investasi dan Hilirisasi",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Percepatan Investasi dan Hilirisasi. Bidang pendidikan dalam pengumuman mencakup agribisnis, ekonomi, dan hukum.",
+    "skill_tags": [
+      "Analisis investasi",
+      "Analisis kebijakan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=6",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "kemenko-ekon-20",
+    "title": "Telaah teknis kebijakan ekonomi digital",
+    "organization": "Kemenko Bidang Perekonomian",
+    "unit": "Asisten Deputi Pengembangan Ekonomi Digital",
+    "location": "Jakarta",
+    "description": "Formasi pemagangan pada unit Asisten Deputi Pengembangan Ekonomi Digital. Bidang pendidikan dalam pengumuman mencakup hubungan internasional, hukum, dan teknologi informasi.",
+    "skill_tags": [
+      "Ekonomi digital",
+      "Analisis kebijakan"
+    ],
+    "skill_basis": "curator",
+    "application_opens": "2026-10-31",
+    "application_deadline": "2026-11-04",
+    "source_url": "https://rekrutmen.ekon.go.id/assets/downloads/magangPT/2026/PENG-08%20Program%20Pemagangan%20Lulusan%20PT%20Batch%203%20Th%202026%20Kemenko%20Perekonomian.pdf#page=7",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097819",
+    "title": "Magang Operasi dan Manajemen Proses",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Membantu memantau proyek, memetakan prosedur, dan merangkum metrik operasional.",
+    "skill_tags": [
+      "Microsoft Excel",
+      "Komunikasi",
+      "Analisis data"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097819/intern-gip-operations-project-process-management/",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097829",
+    "title": "Magang Fungsi Korporat",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Mendukung administrasi, pelaporan, dan koordinasi proyek pada fungsi korporat.",
+    "skill_tags": [
+      "Google Workspace",
+      "Komunikasi",
+      "Organisasi"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097829/intern-gip-corporate-functions/",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097869",
+    "title": "Magang Produk dan Desain",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Mendukung riset pengguna, perumusan kebutuhan produk, atau pembuatan prototipe antarmuka.",
+    "skill_tags": [
+      "Figma",
+      "Microsoft Excel",
+      "Komunikasi"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097869/intern-gip-product-management-product-design/",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097839",
+    "title": "Magang Komersial dan Pengembangan Bisnis",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Membantu riset peluang, menyiapkan proposal mitra, dan memantau hasil kampanye.",
+    "skill_tags": [
+      "Negosiasi",
+      "Komunikasi",
+      "Microsoft Excel"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097839/intern-gip-commercial-business-development/",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097849",
+    "title": "Magang Rekayasa Perangkat Lunak",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Membantu mengembangkan dan menguji fitur web, layanan backend, atau aplikasi seluler.",
+    "skill_tags": [
+      "Struktur data",
+      "Algoritma",
+      "SQL",
+      "OOP"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097849/intern-gip-tech-engineering/",
+    "verified_on": "2026-12-03"
+  },
+  {
+    "id": "grab-744000163097779",
+    "title": "Magang Riset dan Analitik Data",
+    "organization": "Grab Indonesia",
+    "unit": "Grab Internship Programme",
+    "location": "Jakarta",
+    "description": "Mengolah data, mendukung riset pasar, dan merangkum temuan untuk tim produk.",
+    "skill_tags": [
+      "Analisis data",
+      "Microsoft Excel",
+      "Visualisasi data"
+    ],
+    "skill_basis": "posting",
+    "application_opens": "2026-11-23",
+    "application_deadline": "2026-12-06",
+    "source_url": "https://www.grab.careers/en/jobs/744000163097779/intern-gip-research-data-analytics/",
+    "verified_on": "2026-12-03"
+  }
+]
