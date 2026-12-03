@@ -55,6 +55,12 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   (teks muncul langsung saat bicara, salah dengar istilah dirapikan AI sebelum dinilai;
   jalur cadangan mengisi kotak jawaban setelah rekaman berhenti). Penilaian dimulai saat pengguna
   mengirim teks yang sudah diperiksa.
+- Simulasi Wawancara mengikuti Figma 16 (pilih lowongan: tab Lowongan Tempa / Lowongan Saya, cari, urutkan,
+  plus opsi ketik posisi sendiri; `frontend/src/app/mock-interview/_ui/JobPicker.tsx`). Sesi menyimpan lowongan
+  asal (`catalog_id`/`personal_job_id`) dan salinan perusahaan, lokasi, jenis pekerjaan, mode kerja (migrasi 0010),
+  sehingga 16B/16C dan Riwayat menampilkan perusahaan dan tag.
+- Lowongan katalog dan My Jobs punya `employment_type` dan `work_mode` (nilai sama dengan preferensi profil);
+  tag kartu dari `jobTags()` di `frontend/src/lib/jobs.ts`.
 - Mock Interview mengikuti Figma 16A (persiapan + tes mikrofon), 16B (sesi rekam layar penuh,
   pertanyaan dibacakan otomatis) dan 16C (hasil); komponennya di `frontend/src/app/mock-interview/_ui/FocusUI.tsx`
   + `interview-focus.css`, aset ikon di `frontend/public/interview/`. "Akhiri sesi" hanya keluar; sesi bisa
@@ -62,7 +68,6 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
 - Riwayat Wawancara mengikuti Figma 17 (tab Semua/Selesai, cari, urutkan, kartu memakai kelas `my-jobs-*`);
   baris ringkasan kartu menunjukkan perubahan skor dari sesi selesai sebelumnya untuk posisi yang sama (FR-8),
   dan tautannya membuka hasil 16C atau melanjutkan sesi di `/mock-interview?session=<id>`.
-- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, tampilan Figma
-  untuk pilih lowongan wawancara (16) dan lowongan 12–14 (dikerjakan Nabil).
+- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal (hanya keluar).
 - Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
   verifikasi/reset membalas 503 (pendaftaran tetap jalan).
