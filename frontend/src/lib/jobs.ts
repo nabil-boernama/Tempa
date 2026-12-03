@@ -265,9 +265,22 @@ export function normalizeSkill(skill: string) {
 
 export function formatDate(value: string | null | undefined) {
   if (!value) return "-";
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  if (value.length === 10) {
+    // Tanggal kalender (YYYY-MM-DD): tampilkan apa adanya tanpa pergeseran zona waktu.
+    const day = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(day.getTime())) return value;
+    return day.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  }
+  // Waktu dari backend tanpa zona (SQLite) adalah UTC; tampilkan dalam WIB.
+  const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value.replace(" ", "T")}Z`;
+  const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  return date.toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 // Sisa hari sampai tenggat (tanggal YYYY-MM-DD, zona waktu lokal browser).
