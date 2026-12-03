@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 import jwt
@@ -19,6 +19,8 @@ bearer = HTTPBearer(auto_error=False)
 password_hash = PasswordHash.recommended()
 dummy_hash = password_hash.hash("tempa-unknown-account")
 issuer = "tempa-api"
+google_issuers = ("accounts.google.com", "https://accounts.google.com")
+google_jwks = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=10)
 
 
 class Credentials(BaseModel):
@@ -29,6 +31,11 @@ class Credentials(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class GoogleCredential(BaseModel):
+    # ID token (JWT) dari Google Identity Services di frontend.
+    credential: str = Field(min_length=1, max_length=4096)
 
 
 class Account(BaseModel):
@@ -103,9 +110,59 @@ def register(credentials: Credentials, db: Db) -> Token:
 def login(credentials: Credentials, db: Db) -> Token:
     key = signing_key()
     user = db.scalar(select(User).where(User.email == credentials.email.lower()))
-    valid = password_hash.verify(credentials.password, user.password_hash if user else dummy_hash)
-    if user is None or not valid:
+    stored_hash = user.password_hash if user and user.password_hash else None
+    valid = password_hash.verify(credentials.password, stored_hash or dummy_hash)
+    if user is None or stored_hash is None or not valid:
         raise invalid_credentials()
+    return issue_token(user, key)
+
+
+def google_signing_key(token: str) -> Any:
+    return google_jwks.get_signing_key_from_jwt(token).key
+
+
+def verify_google_token(token: str, client_id: str) -> dict[str, Any]:
+    try:
+        claims = jwt.decode(
+            token,
+            google_signing_key(token),
+            algorithms=["RS256"],
+            audience=client_id,
+            options={"require": ["sub", "iss", "aud", "exp", "iat", "email"]},
+        )
+    except jwt.PyJWKClientConnectionError as exc:
+        raise HTTPException(503, "Layanan Google tidak dapat dihubungi.") from exc
+    except jwt.PyJWTError as exc:
+        raise invalid_credentials() from exc
+    if claims["iss"] not in google_issuers:
+        raise invalid_credentials()
+    if claims.get("email_verified") is not True:
+        raise HTTPException(403, "Email akun Google belum terverifikasi.")
+    return claims
+
+
+@router.post("/google", response_model=Token)
+def google_login(data: GoogleCredential, db: Db) -> Token:
+    key = signing_key()
+    client_id = get_settings().google_client_id
+    if not client_id:
+        raise HTTPException(503, "Login Google belum dikonfigurasi.")
+    claims = verify_google_token(data.credential, client_id)
+    google_sub, email = str(claims["sub"]), str(claims["email"]).lower()
+    user = db.scalar(select(User).where(User.google_sub == google_sub))
+    if user is not None:
+        return issue_token(user, key)
+    if db.scalar(select(User.id).where(User.email == email)) is not None:
+        # Tidak digabung otomatis: akun email-password belum memverifikasi kepemilikan email,
+        # jadi penggabungan otomatis membuka celah pengambilalihan akun.
+        raise HTTPException(409, "Email sudah terdaftar. Masuk dengan email dan kata sandi.")
+    user = User(email=email, password_hash=None, google_sub=google_sub)
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Akun Google ini sedang didaftarkan. Coba lagi.") from exc
     return issue_token(user, key)
 
 
