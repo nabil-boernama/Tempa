@@ -37,7 +37,9 @@ class CV(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     filename: Mapped[str] = mapped_column(String(255))
-    pdf: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    # CV baru disimpan di Azure Blob (blob_name); kolom pdf hanya untuk CV lama sebelum #16.
+    pdf: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    blob_name: Mapped[str | None] = mapped_column(String(300))
     extracted: Mapped[dict] = mapped_column(JSON)
     confirmed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
