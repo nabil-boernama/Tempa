@@ -43,10 +43,11 @@ cd backend && uv run ruff check . && uv run ruff format --check . && uv run pyte
 
 ## Keputusan infrastruktur (3 Des 2026)
 
-- **Database:** Postgres + pgvector (Azure Database for PostgreSQL Flexible). Lokal lewat
-  `docker compose`; SQLite tetap bisa untuk dev cepat.
-- **Hosting (#10):** Azure Container Apps, image di-build dengan `az acr build`. Skrip dan
-  batasan subscription lab ada di `infra/azure/`.
+- **Database:** Postgres + pgvector, berjalan sebagai container di VM (bukan PostgreSQL Flexible).
+  Lokal lewat `docker compose`; SQLite tetap bisa untuk dev cepat.
+- **Hosting (#10):** satu VM Azure `reguler-kelompok-16` (`Standard_B2ls_v2`, aturan lab),
+  Docker Compose + Caddy, `https://tempa-16.southeastasia.cloudapp.azure.com`. VM hanya boleh
+  menyala mulai H-1 presentasi. Detail dan aturan lab di `infra/azure/README.md`.
 - **File CV (#16):** Azure Blob Storage (container privat `cvs`); lokal memakai Azurite.
 
 ## Keputusan yang belum diambil
