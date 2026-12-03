@@ -54,6 +54,8 @@ export function GoogleSignIn({ text, onCredential }: Props) {
       size: "large",
       text,
       shape: "pill",
+      // Ikuti bahasa halaman (Inggris), bukan bahasa browser.
+      locale: "en",
       width: buttonRef.current.offsetWidth || 320,
     });
   }, [loaded, text]);
