@@ -1,26 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent } from "react";
-import { logout } from "@/lib/session";
-
-type CvFile = {
-  name: string;
-  size: number;
-  url: string;
-};
-
-const initialSkills = [
-  "JavaScript",
-  "Python",
-  "React",
-  "TypeScript",
-  "UI/UX Design",
-  "Figma",
-  "SQL",
-  "Git",
-  "AWS",
-];
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
+import { ApiError } from "@/lib/api";
+import {
+  CV_LIMITS,
+  deleteCv,
+  downloadCvFile,
+  fetchCv,
+  listCvs,
+  saveExtraction,
+  uploadCv,
+  validateCvFile,
+  type CVData,
+  type CVDetails,
+  type CVSummary,
+  type UploadPhase,
+} from "@/lib/cv";
+import { logout, useSession } from "@/lib/session";
+import "./cv.css";
 
 type SidebarIconName =
   | "dashboard"
@@ -180,89 +184,358 @@ const navigation = [
   { label: "Interview History", href: "/interview-history", icon: "history" },
 ];
 
+type Notice = { text: string; tone: "success" | "error" };
+
+type EntryKey = "experience" | "education";
+
+function errorText(error: unknown, fallback: string) {
+  return error instanceof ApiError ? error.message : fallback;
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+// Rapikan isian sebelum dikirim: buang entri kosong dan skill ganda.
+function cleanDraft(draft: CVData): CVData {
+  const seen = new Set<string>();
+  const skills = draft.skills
+    .map((skill) => skill.trim())
+    .filter((skill) => {
+      const key = skill.toLowerCase();
+      if (!skill || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  const entries = (items: string[]) =>
+    items.map((item) => item.trim()).filter(Boolean);
+  return {
+    skills,
+    experience: entries(draft.experience),
+    education: entries(draft.education),
+  };
+}
+
+function validateDraft(data: CVData): string | null {
+  if (data.skills.length > CV_LIMITS.maxSkills)
+    return `Skill maksimal ${CV_LIMITS.maxSkills} item.`;
+  if (data.skills.some((skill) => skill.length > CV_LIMITS.maxSkillLength))
+    return `Setiap skill maksimal ${CV_LIMITS.maxSkillLength} karakter.`;
+  for (const [key, label] of [
+    ["experience", "Pengalaman"],
+    ["education", "Pendidikan"],
+  ] as const) {
+    if (data[key].length > CV_LIMITS.maxEntries)
+      return `${label} maksimal ${CV_LIMITS.maxEntries} entri.`;
+    if (data[key].some((entry) => entry.length > CV_LIMITS.maxEntryLength))
+      return `Setiap entri ${label.toLowerCase()} maksimal ${CV_LIMITS.maxEntryLength} karakter.`;
+  }
+  return null;
+}
+
+function EntryEditor({
+  label,
+  items,
+  onChange,
+}: {
+  label: string;
+  items: string[];
+  onChange: (items: string[]) => void;
+}) {
+  return (
+    <div className="cv-entry-editor">
+      {items.map((item, index) => (
+        <div className="cv-entry-row" key={index}>
+          <textarea
+            value={item}
+            maxLength={CV_LIMITS.maxEntryLength}
+            rows={2}
+            aria-label={`${label} ${index + 1}`}
+            onChange={(event) =>
+              onChange(
+                items.map((current, i) =>
+                  i === index ? event.target.value : current,
+                ),
+              )
+            }
+          />
+          <button
+            type="button"
+            className="cv-entry-remove"
+            aria-label={`Hapus ${label.toLowerCase()} ${index + 1}`}
+            onClick={() => onChange(items.filter((_, i) => i !== index))}
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      {items.length < CV_LIMITS.maxEntries && (
+        <button
+          type="button"
+          className="cv-entry-add"
+          onClick={() => onChange([...items, ""])}
+        >
+          + Tambah {label.toLowerCase()}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function EntryList({ items, empty }: { items: string[]; empty: string }) {
+  if (items.length === 0) return <p className="cv-muted">{empty}</p>;
+  return (
+    <>
+      {items.map((item, index) => (
+        <article className="my-cv-entry" key={index}>
+          <p>{item}</p>
+        </article>
+      ))}
+    </>
+  );
+}
+
+function UploadProgress({ phase }: { phase: UploadPhase }) {
+  const uploading = phase.stage === "uploading";
+  return (
+    <div className="cv-progress" role="status" aria-live="polite">
+      <div className="cv-progress-label">
+        <span>
+          {uploading
+            ? `Mengunggah PDF… ${phase.percent}%`
+            : "Mengekstrak isi CV dengan AI… biasanya 10–40 detik."}
+        </span>
+      </div>
+      <div className="cv-progress-track">
+        <div
+          className={`cv-progress-bar${uploading ? "" : " cv-progress-indeterminate"}`}
+          style={uploading ? { width: `${phase.percent}%` } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function MyCVPage() {
+  const session = useSession();
+  const token = session?.token ?? null;
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [cvFile, setCvFile] = useState<CvFile | null>({
-    name: "My_CV.pdf",
-    size: 0,
-    url: "",
-  });
-
-  const [skills, setSkills] = useState(initialSkills);
+  const [cvs, setCvs] = useState<CVSummary[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [active, setActive] = useState<CVDetails | null>(null);
+  const [activeLoading, setActiveLoading] = useState(false);
+  const [phase, setPhase] = useState<UploadPhase | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<CVData>({
+    skills: [],
+    experience: [],
+    education: [],
+  });
   const [newSkill, setNewSkill] = useState("");
-  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
-  function handleUpload(event: ChangeEvent<HTMLInputElement>) {
+  const selectCv = useCallback(
+    async (id: string) => {
+      if (!token) return;
+      setActiveLoading(true);
+      setIsEditing(false);
+      setNotice(null);
+      try {
+        setActive(await fetchCv(token, id));
+      } catch (error) {
+        setNotice({ text: errorText(error, "CV gagal dimuat."), tone: "error" });
+      } finally {
+        setActiveLoading(false);
+      }
+    },
+    [token],
+  );
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    listCvs(token)
+      .then(async (list) => {
+        if (cancelled) return;
+        setCvs(list);
+        if (list.length === 0) return;
+        setActiveLoading(true);
+        try {
+          const details = await fetchCv(token, list[0].id);
+          if (!cancelled) setActive(details);
+        } finally {
+          if (!cancelled) setActiveLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(errorText(error, "Daftar CV gagal dimuat."));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (file.type !== "application/pdf") {
-      setMessage("Please upload a PDF file.");
+    event.target.value = "";
+    if (!file || !token) return;
+    setNotice(null);
+    const invalid = await validateCvFile(file);
+    if (invalid) {
+      setNotice({ text: invalid, tone: "error" });
       return;
     }
-
-    if (file.size > 100 * 1024 * 1024) {
-      setMessage("Maximum file size is 100 MB.");
-      return;
-    }
-
-    const url = URL.createObjectURL(file);
-
-    setCvFile({
-      name: file.name,
-      size: file.size,
-      url,
-    });
-
-    setMessage("CV uploaded successfully.");
-  }
-
-  function handleDelete() {
-    if (!window.confirm("Are you sure you want to delete this CV?")) return;
-
-    if (cvFile?.url) URL.revokeObjectURL(cvFile.url);
-
-    setCvFile(null);
-    setMessage("CV deleted.");
-  }
-
-  function handlePreview() {
-    if (cvFile?.url) {
-      window.open(cvFile.url, "_blank", "noopener,noreferrer");
-    } else {
-      setMessage("Preview is available after uploading your PDF.");
-    }
-  }
-
-  function handleDownload() {
-    if (!cvFile?.url) {
-      setMessage("Please upload your CV first.");
-      return;
-    }
-
-    const link = document.createElement("a");
-    link.href = cvFile.url;
-    link.download = cvFile.name;
-    link.click();
-  }
-
-  function handleSave() {
-    localStorage.setItem("tempa-cv-skills", JSON.stringify(skills));
     setIsEditing(false);
-    setMessage("Changes saved successfully.");
+    try {
+      const created = await uploadCv(token, file, setPhase);
+      setActive(created);
+      setCvs((current) => [
+        {
+          id: created.id,
+          filename: created.filename,
+          confirmed: created.confirmed,
+          created_at: created.created_at,
+        },
+        ...(current ?? []),
+      ]);
+      setNotice({
+        text: "CV berhasil diunggah. Periksa hasil ekstraksi di bawah, lalu konfirmasi.",
+        tone: "success",
+      });
+    } catch (error) {
+      setNotice({ text: errorText(error, "CV gagal diunggah."), tone: "error" });
+    } finally {
+      setPhase(null);
+    }
+  }
+
+  async function handleDelete() {
+    if (!active || !token) return;
+    if (!window.confirm(`Hapus CV "${active.filename}"? Tindakan ini tidak bisa dibatalkan.`))
+      return;
+    setFileBusy(true);
+    setNotice(null);
+    try {
+      await deleteCv(token, active.id);
+      const remaining = (cvs ?? []).filter((cv) => cv.id !== active.id);
+      setCvs(remaining);
+      setActive(null);
+      setIsEditing(false);
+      if (remaining.length > 0) await selectCv(remaining[0].id);
+      setNotice({ text: "CV dihapus.", tone: "success" });
+    } catch (error) {
+      setNotice({ text: errorText(error, "CV gagal dihapus."), tone: "error" });
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function handleFile(mode: "preview" | "download") {
+    if (!active || !token) return;
+    // Jendela dibuka sebelum await agar tidak diblokir pemblokir pop-up.
+    const preview = mode === "preview" ? window.open("", "_blank") : null;
+    if (preview) preview.opener = null;
+    setFileBusy(true);
+    setNotice(null);
+    try {
+      const blob = await downloadCvFile(token, active.id);
+      const url = URL.createObjectURL(blob);
+      if (mode === "preview") {
+        if (preview) preview.location.href = url;
+        else window.open(url, "_blank", "noopener,noreferrer");
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = active.filename;
+        link.click();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      preview?.close();
+      setNotice({ text: errorText(error, "File CV gagal diambil."), tone: "error" });
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  function startEditing() {
+    if (!active) return;
+    setDraft({
+      skills: [...active.extracted.skills],
+      experience: [...active.extracted.experience],
+      education: [...active.extracted.education],
+    });
+    setNewSkill("");
+    setNotice(null);
+    setIsEditing(true);
+  }
+
+  async function confirmExtraction(data: CVData) {
+    if (!active || !token) return;
+    const cleaned = cleanDraft(data);
+    const invalid = validateDraft(cleaned);
+    if (invalid) {
+      setNotice({ text: invalid, tone: "error" });
+      return;
+    }
+    setSaving(true);
+    setNotice(null);
+    try {
+      const saved = await saveExtraction(token, active.id, cleaned);
+      setActive(saved);
+      setCvs((current) =>
+        (current ?? []).map((cv) =>
+          cv.id === saved.id ? { ...cv, confirmed: saved.confirmed } : cv,
+        ),
+      );
+      setIsEditing(false);
+      const empty =
+        !cleaned.skills.length && !cleaned.experience.length && !cleaned.education.length;
+      setNotice({
+        text: empty
+          ? "Tersimpan, tetapi semua bagian kosong. Isi minimal satu bagian agar CV bisa dipakai untuk matching lowongan."
+          : "Hasil ekstraksi tersimpan dan dikonfirmasi.",
+        tone: empty ? "error" : "success",
+      });
+    } catch (error) {
+      setNotice({ text: errorText(error, "Perubahan gagal disimpan."), tone: "error" });
+    } finally {
+      setSaving(false);
+    }
   }
 
   function addSkill() {
     const value = newSkill.trim();
-
-    if (!value || skills.includes(value)) return;
-
-    setSkills((current) => [...current, value]);
+    if (!value) return;
+    if (draft.skills.some((skill) => skill.toLowerCase() === value.toLowerCase())) {
+      setNewSkill("");
+      return;
+    }
+    if (draft.skills.length >= CV_LIMITS.maxSkills) {
+      setNotice({ text: `Skill maksimal ${CV_LIMITS.maxSkills} item.`, tone: "error" });
+      return;
+    }
+    setDraft((current) => ({ ...current, skills: [...current.skills, value] }));
     setNewSkill("");
   }
+
+  function updateEntries(key: EntryKey, items: string[]) {
+    setDraft((current) => ({ ...current, [key]: items }));
+  }
+
+  if (!session) return null;
+
+  const uploading = phase !== null;
+  const shown = isEditing ? draft : active?.extracted;
 
   return (
     <main className="dashboard-page">
@@ -309,43 +582,52 @@ export default function MyCVPage() {
         <section className="my-cv-card">
           <div className="my-cv-card-heading">
             <h2>Your Resume</h2>
-            {cvFile && <span className="my-cv-status">Uploaded</span>}
+            {active && (
+              <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
+                {active.confirmed ? "Confirmed" : "Perlu dicek"}
+              </span>
+            )}
           </div>
 
-          {cvFile ? (
+          {cvs === null && !loadError ? (
+            <p className="cv-muted" role="status">
+              Memuat CV…
+            </p>
+          ) : loadError ? (
+            <p className="cv-notice error" role="alert">
+              {loadError}
+            </p>
+          ) : active ? (
             <>
               <div className="my-cv-file-row">
                 <div className="my-cv-file-icon">
-                  <Icon name="upload" />
+                  <Icon name="file" />
                 </div>
 
                 <div className="my-cv-file-info">
-                  <h3>{cvFile.name}</h3>
-                  <p>
-                    PDF Document
-                    {cvFile.size > 0
-                      ? `, ${(cvFile.size / (1024 * 1024)).toFixed(2)} MB`
-                      : ", max. 100 MB"}
-                  </p>
+                  <h3 title={active.filename}>{active.filename}</h3>
+                  <p>PDF Document, diunggah {formatDate(active.created_at)}</p>
                 </div>
 
                 <div className="my-cv-file-actions">
                   <button
                     type="button"
-                    onClick={handlePreview}
+                    onClick={() => handleFile("preview")}
                     aria-label="Preview CV"
                     title="Preview"
                     className="my-cv-icon-button"
+                    disabled={fileBusy || uploading}
                   >
                     <Icon name="eye" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={handleDownload}
+                    onClick={() => handleFile("download")}
                     aria-label="Download CV"
                     title="Download"
                     className="my-cv-icon-button"
+                    disabled={fileBusy || uploading}
                   >
                     <Icon name="download" />
                   </button>
@@ -356,25 +638,41 @@ export default function MyCVPage() {
                     aria-label="Delete CV"
                     title="Delete"
                     className="my-cv-icon-button delete"
+                    disabled={fileBusy || uploading || saving}
                   >
                     <Icon name="trash" />
                   </button>
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="my-cv-update-button"
-                onClick={() => inputRef.current?.click()}
-              >
-                Update CV
-              </button>
+              {uploading ? (
+                <UploadProgress phase={phase} />
+              ) : (
+                <button
+                  type="button"
+                  className="my-cv-update-button"
+                  onClick={() => inputRef.current?.click()}
+                  disabled={saving}
+                >
+                  Update CV
+                </button>
+              )}
+              <p className="cv-hint">PDF berteks, maksimal 5 MB dan 10 halaman.</p>
             </>
+          ) : uploading ? (
+            <UploadProgress phase={phase} />
+          ) : activeLoading ? (
+            <p className="cv-muted" role="status">
+              Memuat CV…
+            </p>
           ) : (
             <div className="my-cv-empty">
               <Icon name="upload" />
-              <h3>No CV uploaded yet</h3>
-              <p>Upload your resume in PDF format to get started.</p>
+              <h3>Belum ada CV</h3>
+              <p>
+                Unggah CV dalam format PDF (maksimal 5 MB, 10 halaman). AI akan
+                mengekstrak skill, pengalaman, dan pendidikanmu.
+              </p>
               <button
                 type="button"
                 className="my-cv-primary-button"
@@ -394,126 +692,198 @@ export default function MyCVPage() {
           />
         </section>
 
+        {/* CV HISTORY */}
+        {cvs && cvs.length > 1 && (
+          <section className="my-cv-card">
+            <div className="my-cv-card-heading">
+              <h2>CV History</h2>
+              <span className="cv-count">{cvs.length} CV</span>
+            </div>
+            <ul className="cv-history">
+              {cvs.map((cv) => {
+                const current = cv.id === active?.id;
+                return (
+                  <li key={cv.id}>
+                    <button
+                      type="button"
+                      className={`cv-history-item${current ? " active" : ""}`}
+                      aria-current={current ? "true" : undefined}
+                      disabled={current || activeLoading || uploading || saving}
+                      onClick={() => selectCv(cv.id)}
+                    >
+                      <span className="cv-history-name">{cv.filename}</span>
+                      <span className="cv-history-meta">
+                        {formatDate(cv.created_at)} ·{" "}
+                        {cv.confirmed ? "Dikonfirmasi" : "Belum dikonfirmasi"}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {/* EXTRACTED INFORMATION */}
-        <section className="my-cv-card my-cv-extracted">
-          <div className="my-cv-card-heading">
-            <h2>Extracted Information</h2>
-            <span className="my-cv-status">AI Extracted</span>
-          </div>
+        {active && shown && (
+          <section className="my-cv-card my-cv-extracted">
+            <div className="my-cv-card-heading">
+              <h2>Extracted Information</h2>
+              <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
+                {active.confirmed ? "Confirmed" : "AI Extracted"}
+              </span>
+            </div>
 
-          <div className="my-cv-section">
-            <h3>Skills</h3>
-
-            {isEditing ? (
-              <div className="my-cv-skill-editor">
-                <div className="my-cv-skills">
-                  {skills.map((skill) => (
-                    <span className="my-cv-skill editable" key={skill}>
-                      {skill}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSkills((current) =>
-                            current.filter((item) => item !== skill),
-                          )
-                        }
-                        aria-label={`Remove ${skill}`}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-
-                <div className="my-cv-add-skill">
-                  <input
-                    value={newSkill}
-                    onChange={(event) => setNewSkill(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        addSkill();
-                      }
-                    }}
-                    placeholder="Add a skill"
-                  />
-                  <button type="button" onClick={addSkill}>
-                    Add
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="my-cv-skills">
-                {skills.map((skill) => (
-                  <span className="my-cv-skill" key={skill}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
+            {!active.confirmed && !isEditing && (
+              <p className="cv-review-hint">
+                Ini hasil ekstraksi AI. Periksa dan perbaiki bila perlu, lalu
+                konfirmasi agar CV bisa dipakai untuk matching lowongan.
+              </p>
             )}
-          </div>
 
-          <div className="my-cv-section">
-            <h3>Experience</h3>
-
-            <article className="my-cv-entry">
-              <h4>UI/UX Designer Intern</h4>
-              <p>PT Kreatif Bersama Indonesia | Jul 2025 - Dec 2025</p>
-              <p>
-                Designed and improved websites, mobile apps, and other digital
-                products so they are visibly clear and easy to use.
+            {activeLoading ? (
+              <p className="cv-muted" role="status">
+                Memuat hasil ekstraksi…
               </p>
-            </article>
+            ) : (
+              <>
+                <div className="my-cv-section">
+                  <h3>Skills</h3>
 
-            <article className="my-cv-entry">
-              <h4>Frontend Developer Intern</h4>
-              <p>PT Digital Indonesia | Jan 2025 - Jun 2025</p>
-              <p>
-                Developed responsive web interfaces using React and TypeScript.
-              </p>
-            </article>
-          </div>
+                  {isEditing ? (
+                    <div className="my-cv-skill-editor">
+                      <div className="my-cv-skills">
+                        {draft.skills.map((skill, index) => (
+                          <span className="my-cv-skill editable" key={`${index}-${skill}`}>
+                            {skill}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((current) => ({
+                                  ...current,
+                                  skills: current.skills.filter((_, i) => i !== index),
+                                }))
+                              }
+                              aria-label={`Hapus ${skill}`}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
 
-          <div className="my-cv-section my-cv-education">
-            <h3>Education</h3>
-            <article className="my-cv-entry">
-              <h4>Universitas Gadjah Mada</h4>
-              <p>Information Technology | Jul 2024 - Present</p>
-              <p>
-                Currently pursuing a Bachelor’s degree in Information
-                Technology.
-              </p>
-            </article>
-          </div>
-        </section>
+                      <div className="my-cv-add-skill">
+                        <input
+                          value={newSkill}
+                          maxLength={CV_LIMITS.maxSkillLength}
+                          onChange={(event) => setNewSkill(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              addSkill();
+                            }
+                          }}
+                          placeholder="Tambah skill"
+                          aria-label="Tambah skill"
+                        />
+                        <button type="button" onClick={addSkill}>
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  ) : shown.skills.length > 0 ? (
+                    <div className="my-cv-skills">
+                      {shown.skills.map((skill, index) => (
+                        <span className="my-cv-skill" key={`${index}-${skill}`}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="cv-muted">Tidak ada skill yang terbaca dari CV.</p>
+                  )}
+                </div>
 
-        {message && (
-          <p className="my-cv-message" role="status">
-            {message}
+                <div className="my-cv-section">
+                  <h3>Experience</h3>
+                  {isEditing ? (
+                    <EntryEditor
+                      label="Pengalaman"
+                      items={draft.experience}
+                      onChange={(items) => updateEntries("experience", items)}
+                    />
+                  ) : (
+                    <EntryList
+                      items={shown.experience}
+                      empty="Tidak ada pengalaman yang terbaca dari CV."
+                    />
+                  )}
+                </div>
+
+                <div className="my-cv-section my-cv-education">
+                  <h3>Education</h3>
+                  {isEditing ? (
+                    <EntryEditor
+                      label="Pendidikan"
+                      items={draft.education}
+                      onChange={(items) => updateEntries("education", items)}
+                    />
+                  ) : (
+                    <EntryList
+                      items={shown.education}
+                      empty="Tidak ada pendidikan yang terbaca dari CV."
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {notice && (
+          <p
+            className={`my-cv-message cv-notice ${notice.tone}`}
+            role={notice.tone === "error" ? "alert" : "status"}
+          >
+            {notice.text}
           </p>
         )}
 
         {/* BOTTOM ACTIONS */}
-        <div className="my-cv-bottom-actions">
-          <button
-            type="button"
-            className="my-cv-edit-button"
-            onClick={() => {
-              setIsEditing((current) => !current);
-              setMessage("");
-            }}
-          >
-            {isEditing ? "Cancel Editing" : "Edit Information"}
-          </button>
+        {active && !activeLoading && (
+          <div className="my-cv-bottom-actions">
+            <button
+              type="button"
+              className="my-cv-edit-button"
+              disabled={saving || uploading}
+              onClick={() => {
+                if (isEditing) {
+                  setIsEditing(false);
+                  setNotice(null);
+                } else {
+                  startEditing();
+                }
+              }}
+            >
+              {isEditing ? "Cancel Editing" : "Edit Information"}
+            </button>
 
-          <button
-            type="button"
-            className="my-cv-save-button"
-            onClick={handleSave}
-          >
-            Save Changes
-          </button>
-        </div>
+            {(isEditing || !active.confirmed) && (
+              <button
+                type="button"
+                className="my-cv-save-button"
+                disabled={saving || uploading}
+                onClick={() => confirmExtraction(isEditing ? draft : active.extracted)}
+              >
+                {saving
+                  ? "Menyimpan…"
+                  : isEditing
+                    ? "Save Changes"
+                    : "Confirm Information"}
+              </button>
+            )}
+          </div>
+        )}
       </section>
     </main>
   );
