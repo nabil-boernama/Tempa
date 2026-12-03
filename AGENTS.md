@@ -67,6 +67,11 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   sehingga 16B/16C dan Riwayat menampilkan perusahaan dan tag.
 - Auth (Figma 2–7) memakai `frontend/src/components/auth/AuthLayout.tsx` + `auth.css` (panel biru, logo resmi).
   Lowongan Kerja/Detail/Lowongan Saya (Figma 12–14) memakai `AppSidebar`, filter jenis/mode kerja, dan paginasi.
+- Transisi halaman: `frontend/src/app/template.tsx` membungkus tiap halaman (kecuali landing `/`, `/fitur`,
+  `/tentang`) dengan React `<ViewTransition>`; gaya di `components/app-shell/page-transition.css` (sidebar diam,
+  konten fade + geser naik, mati saat `prefers-reduced-motion`). `useSession()` menyimpan sesi terakhir di memori
+  (terikat token, dihapus saat logout/401) agar halaman baru langsung tampil.
+- Ekstraksi CV menampilkan animasi kertas dipindai (`frontend/src/components/cv/CvScanAnimation.tsx`).
 - Lowongan katalog dan My Jobs punya `employment_type` dan `work_mode` (nilai sama dengan preferensi profil);
   tag kartu dari `jobTags()` di `frontend/src/lib/jobs.ts`.
 - Mock Interview mengikuti Figma 16A (persiapan + tes mikrofon), 16B (sesi rekam layar penuh,
