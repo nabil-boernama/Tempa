@@ -32,6 +32,11 @@ class Transcript(BaseModel):
     text: str
 
 
+class SpeechToken(BaseModel):
+    token: str
+    region: str
+
+
 @router.post("/transcriptions", response_model=Transcript)
 def transcribe(user: CurrentUser, file: Annotated[UploadFile, File()]) -> Transcript:
     content_type = (file.content_type or "").split(";", 1)[0].strip().lower()
@@ -95,3 +100,24 @@ def synthesize(data: QuestionText, user: CurrentUser) -> Response:
     return Response(
         response.content, media_type="audio/mpeg", headers={"Cache-Control": "no-store"}
     )
+
+
+@router.post("/token", response_model=SpeechToken)
+def issue_token(user: CurrentUser) -> SpeechToken:
+    """Token Azure Speech berumur 10 menit untuk transkripsi streaming di browser.
+
+    Kunci resource tidak pernah dikirim ke browser; browser hanya memegang token sementara ini.
+    """
+    settings = get_settings()
+    key = settings.azure_speech_key.get_secret_value()
+    region = settings.azure_speech_region
+    if not key or not re.fullmatch(r"[a-z0-9-]+", region):
+        raise HTTPException(503, "Azure Speech belum dikonfigurasi.")
+    response = azure_post(
+        f"https://{region}.api.cognitive.microsoft.com/sts/v1.0/issueToken",
+        headers={"Ocp-Apim-Subscription-Key": key},
+    )
+    token = response.text.strip()
+    if not token:
+        raise HTTPException(502, "Token Azure Speech tidak valid.")
+    return SpeechToken(token=token, region=region)
