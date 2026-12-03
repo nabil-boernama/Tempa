@@ -29,7 +29,7 @@ az vm create -g Resource_Group_16-18 -n reguler-kelompok-16 -l southeastasia \
   --admin-username azureuser --ssh-key-values ~/.ssh/<kunci>.pub \
   --public-ip-sku Standard --public-ip-address-dns-name tempa-16 \
   --public-ip-address-allocation static --nsg-rule NONE \
-  --os-disk-size-gb 32 --storage-sku StandardSSD_LRS --custom-data cloud-init.yaml
+  --os-disk-size-gb 32 --storage-sku StandardSSD_LRS --custom-data infra/azure/cloud-init.yaml
 az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-16NSG \
   -n allow-web --priority 200 --access Allow --protocol Tcp --direction Inbound \
   --source-address-prefixes Internet --destination-port-ranges 80 443
@@ -38,7 +38,7 @@ az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-1
   --source-address-prefixes <ip-anda>/32 --destination-port-ranges 22
 ```
 
-`cloud-init.yaml` memasang `docker.io`, `docker-compose-v2`, `git`, swap 2 GiB, dan menambahkan
+`infra/azure/cloud-init.yaml` memasang `docker.io`, `docker-compose-v2`, `git`, swap 2 GiB, dan menambahkan
 `azureuser` ke grup docker.
 
 ## Deploy dan update
