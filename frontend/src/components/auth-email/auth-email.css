@@ -9,53 +9,6 @@
   color: #d92d20;
 }
 
-.verification-success-icon.auth-icon-error {
-  color: #d92d20;
-}
-
-.auth-secondary-link {
-  display: block;
-  margin-top: 12px;
-  color: #4969d8;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: none;
-}
-
-.auth-secondary-link:hover {
-  text-decoration: underline;
-}
-
-.auth-resend-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 50px;
-  margin-top: 24px;
-  border: 1px solid #4969d8;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #4969d8;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.auth-resend-button:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.auth-status-text {
-  margin: 12px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: center;
-}
-
 /* Notice untuk akun yang emailnya belum terverifikasi. */
 .auth-verify-notice {
   display: flex;

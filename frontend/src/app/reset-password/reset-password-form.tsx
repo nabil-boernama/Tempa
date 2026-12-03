@@ -5,19 +5,21 @@ import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import { resetPassword } from "@/lib/auth";
 
-export function ResetPasswordForm({ token }: { token: string }) {
+// token: null selama fragment URL belum terbaca (render server/hidrasi), "" bila tidak ada.
+export function ResetPasswordForm({ token }: { token: string | null }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [message, setMessage] = useState(
-    token ? "" : "Tautan atur ulang kata sandi tidak lengkap. Buka tautan dari email kamu.",
-  );
-  const [messageType, setMessageType] = useState(token ? "" : "error");
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
-  const [linkInvalid, setLinkInvalid] = useState(!token);
+  const [linkRejected, setLinkRejected] = useState(false);
+  const linkMissing = token === "";
+  const linkInvalid = linkMissing || linkRejected;
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!token) return;
 
     const formData = new FormData(event.currentTarget);
     const password = formData.get("password") as string;
@@ -43,7 +45,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       setMessage("Kata sandi kamu sudah diubah. Silakan masuk dengan kata sandi baru.");
       setMessageType("success");
     } catch (error) {
-      if (error instanceof ApiError && error.status === 400) setLinkInvalid(true);
+      if (error instanceof ApiError && error.status === 400) setLinkRejected(true);
       setMessage(error instanceof ApiError ? error.message : "Permintaan gagal. Coba lagi.");
       setMessageType("error");
     } finally {
@@ -51,7 +53,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
     }
   }
 
-  const disabled = submitting || done || linkInvalid;
+  const disabled = !token || submitting || done || linkInvalid;
+  const shownMessage = linkMissing
+    ? "Tautan atur ulang kata sandi tidak lengkap. Buka tautan dari email kamu."
+    : message;
+  const shownType = linkMissing ? "error" : messageType;
 
   return (
     <main className="reset-page">
@@ -145,9 +151,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
               {submitting ? "Saving…" : "Reset Password"}
             </button>
 
-            {message && (
-              <p className={`reset-message ${messageType}`} role="status">
-                {message}
+            {shownMessage && (
+              <p className={`reset-message ${shownType}`} role="status">
+                {shownMessage}
               </p>
             )}
           </form>

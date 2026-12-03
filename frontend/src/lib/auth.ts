@@ -77,43 +77,38 @@ export function fetchAccount(token: string) {
   );
 }
 
-type Message = { detail: string };
+// Tautan di email berbentuk /verify-email#token=... dan /reset-password#token=...
+// (fragment, jadi token tidak ikut terkirim ke server frontend maupun header Referer).
 
-export async function verifyEmail(token: string) {
-  await postJson<{ email_verified: boolean }>("/api/auth/verify-email", { token }, {
+export async function confirmEmailVerification(token: string) {
+  await postJson<null>("/api/auth/email-verification/confirm", { token }, {
     400: "Tautan verifikasi tidak valid atau sudah kedaluwarsa.",
     422: "Tautan verifikasi tidak valid atau sudah kedaluwarsa.",
   });
 }
 
-export async function resendVerification(token: string) {
-  return (
-    await apiFetch<Message>(
-      "/api/auth/verify-email/resend",
-      { method: "POST", headers: { Authorization: `Bearer ${token}` } },
-      {
-        401: "Sesi kamu sudah berakhir. Silakan masuk lagi untuk mengirim ulang email.",
-        409: "Email kamu sudah terverifikasi.",
-        429: "Tunggu sebentar sebelum meminta email verifikasi lagi (maksimal sekali per menit).",
-        503: "Layanan email belum dikonfigurasi. Coba lagi nanti.",
-      },
-    )
-  ).detail;
+// Backend selalu membalas 202 (juga saat dibatasi sekali per menit), jadi pesan sukses netral.
+export async function requestVerificationEmail(token: string) {
+  await apiFetch<null>(
+    "/api/auth/email-verification/request",
+    { method: "POST", headers: { Authorization: `Bearer ${token}` } },
+    {
+      401: "Sesi kamu sudah berakhir. Silakan masuk lagi untuk mengirim ulang email.",
+      503: "Layanan email belum dikonfigurasi. Coba lagi nanti.",
+    },
+  );
 }
 
 export async function requestPasswordReset(email: string) {
-  await postJson<Message>("/api/auth/password/forgot", { email }, {
+  await postJson<null>("/api/auth/password-reset/request", { email }, {
     422: "Masukkan alamat email yang valid.",
+    503: "Layanan email belum dikonfigurasi. Coba lagi nanti.",
   });
 }
 
-export async function resetPassword(token: string, newPassword: string) {
-  await postJson<Message>(
-    "/api/auth/password/reset",
-    { token, new_password: newPassword },
-    {
-      400: "Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
-      422: "Kata sandi minimal 8 karakter dan maksimal 128 karakter.",
-    },
-  );
+export async function resetPassword(token: string, password: string) {
+  await postJson<null>("/api/auth/password-reset/confirm", { token, password }, {
+    400: "Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Minta tautan baru.",
+    422: "Tautan tidak valid atau kata sandi kurang dari 8 karakter.",
+  });
 }

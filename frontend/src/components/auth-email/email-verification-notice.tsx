@@ -3,7 +3,7 @@
 import { useState } from "react";
 import "./auth-email.css";
 import { ApiError } from "@/lib/api";
-import { resendVerification, type Account } from "@/lib/auth";
+import { requestVerificationEmail, type Account } from "@/lib/auth";
 
 const DISMISS_KEY = "tempa.verifyNoticeDismissed";
 
@@ -27,7 +27,8 @@ export function EmailVerificationNotice({
     setSending(true);
     setMessage("");
     try {
-      setMessage(await resendVerification(session.token));
+      await requestVerificationEmail(session.token);
+      setMessage("Email verifikasi baru sudah dikirim (maksimal sekali per menit).");
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : "Email gagal dikirim. Coba lagi.");
     } finally {
