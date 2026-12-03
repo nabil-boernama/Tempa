@@ -14,6 +14,7 @@ import {
   isComplete,
   submitAnswer,
   submitAudioAnswer,
+  cleanupTranscript,
   type JobOption,
   type SessionDetails,
   type SessionSummary,
@@ -30,6 +31,14 @@ const RECORD_TYPES = ["audio/webm", "audio/ogg", "audio/mp4"];
 const LIVE_LIMIT_MS = 9 * 60 * 1000;
 
 type ConfirmedCv = { id: string; filename: string };
+
+// Kata berhuruf kapital/angka atau singkatan (mis. SQL, Figma, SEO, UI/UX) dari teks lowongan.
+function fieldTerms(text: string): string[] {
+  const words = text.match(/[\p{L}\p{N}][\p{L}\p{N}+#./-]*/gu) ?? [];
+  return [
+    ...new Set(words.filter((word) => /[A-Z0-9]/.test(word.slice(1)) || /^[A-Z]/.test(word))),
+  ];
+}
 
 function SetupStep({
   jobs,
@@ -226,6 +235,7 @@ export default function MockInterviewPage() {
   const [error, setError] = useState("");
 
   const [recording, setRecording] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
   // "live": teks muncul saat bicara; "record": cadangan rekam lalu kirim.
   const [recordMode, setRecordMode] = useState<"live" | "record">("live");
   const [voiceMessage, setVoiceMessage] = useState("");
@@ -233,6 +243,8 @@ export default function MockInterviewPage() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const liveRef = useRef<LiveTranscriber | null>(null);
+  // Teks yang sudah ada di kotak jawaban sebelum rekaman dimulai.
+  const liveBaseRef = useRef("");
   const liveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -397,14 +409,21 @@ export default function MockInterviewPage() {
     streamRef.current = stream;
 
     const base = draft.trim() ? `${draft.trim()} ` : "";
+    liveBaseRef.current = base;
     try {
-      liveRef.current = await startLiveTranscription(token, stream, {
-        onText: (text) => setDraft(base + text),
-        onError: () =>
-          void stopLive(
-            "Transkrip langsung terputus. Teks yang sudah tertangkap tetap ada; rekam lagi atau ketik untuk melanjutkan.",
-          ),
-      });
+      liveRef.current = await startLiveTranscription(
+        token,
+        stream,
+        {
+          onText: (text) => setDraft(base + text),
+          onError: () =>
+            void stopLive(
+              "Transkrip langsung terputus. Teks yang sudah tertangkap tetap ada; rekam lagi atau ketik untuk melanjutkan.",
+            ),
+        },
+        // Istilah dari posisi dan pertanyaan ini dibantu dikenali, untuk lowongan apa pun.
+        fieldTerms(`${session?.job_title ?? ""} ${session?.next_question?.text ?? ""}`),
+      );
       setRecordMode("live");
       setRecording(true);
       setVoiceMessage("Mendengarkan… teks muncul langsung saat kamu bicara.");
@@ -452,10 +471,32 @@ export default function MockInterviewPage() {
     if (liveTimerRef.current) clearTimeout(liveTimerRef.current);
     liveTimerRef.current = null;
     setRecording(false);
-    await live.stop();
+    const spoken = await live.stop();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-    setVoiceMessage(message);
+
+    const base = liveBaseRef.current;
+    const question = session?.next_question;
+    if (!token || !session || !question || !spoken.trim()) {
+      setVoiceMessage(message);
+      return;
+    }
+    setDraft(base + spoken);
+    setCleaning(true);
+    setVoiceMessage("Merapikan transkrip (istilah yang salah dengar)…");
+    try {
+      const cleaned = await cleanupTranscript(token, session.id, question.number, spoken);
+      setDraft(base + cleaned);
+      setVoiceMessage(
+        cleaned === spoken
+          ? message
+          : "Transkrip sudah dirapikan AI: istilah yang salah dengar diperbaiki, isi jawaban tidak diubah. Periksa lalu klik Kirim jawaban.",
+      );
+    } catch {
+      setVoiceMessage(message);
+    } finally {
+      setCleaning(false);
+    }
   }
 
   function stopRecording() {
@@ -553,7 +594,7 @@ export default function MockInterviewPage() {
 
   const question = session.next_question;
   const current = feedback ?? question;
-  const busy = submitting || recording;
+  const busy = submitting || recording || cleaning;
 
   return shell(
     <div className="iv-stack">
@@ -640,7 +681,7 @@ export default function MockInterviewPage() {
                   type="button"
                   className={`iv-record${recording ? " recording" : ""}`}
                   onClick={recording ? stopRecording : startRecording}
-                  disabled={submitting}
+                  disabled={submitting || cleaning}
                 >
                   <span aria-hidden="true" className="iv-record-dot" />
                   {recording

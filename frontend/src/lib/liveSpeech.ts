@@ -25,10 +25,49 @@ export function fetchSpeechToken(token: string) {
   );
 }
 
+const TECH_TERMS = [
+  "SQL",
+  "query",
+  "JOIN",
+  "LEFT JOIN",
+  "WHERE",
+  "GROUP BY",
+  "COALESCE",
+  "ROW_NUMBER",
+  "duplikat",
+  "dataset",
+  "data cleaning",
+  "Python",
+  "pandas",
+  "Excel",
+  "pivot table",
+  "dashboard",
+  "Looker Studio",
+  "Tableau",
+  "Power BI",
+  "insight",
+  "survei",
+  "API",
+  "REST API",
+  "FastAPI",
+  "PostgreSQL",
+  "Docker",
+  "Git",
+  "GitHub",
+  "React",
+  "JavaScript",
+  "TypeScript",
+  "Figma",
+  "UI/UX",
+  "machine learning",
+  "deploy",
+];
+
 export async function startLiveTranscription(
   authToken: string,
   stream: MediaStream,
   { onText, onError }: Handlers,
+  extraTerms: string[] = [],
 ): Promise<LiveTranscriber> {
   const [{ token, region }, sdk] = await Promise.all([
     fetchSpeechToken(authToken),
@@ -39,6 +78,8 @@ export async function startLiveTranscription(
   // Jeda wajar saat berpikir tidak langsung memotong kalimat.
   config.setProperty(sdk.PropertyId.Speech_SegmentationSilenceTimeoutMs, "1200");
   const recognizer = new sdk.SpeechRecognizer(config, sdk.AudioConfig.fromStreamInput(stream));
+  // Istilah teknis yang sering salah dengar dalam ucapan berbahasa Indonesia.
+  sdk.PhraseListGrammar.fromRecognizer(recognizer).addPhrases([...TECH_TERMS, ...extraTerms]);
 
   const finals: string[] = [];
   const finalText = () => finals.join(" ");

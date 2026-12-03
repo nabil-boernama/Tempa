@@ -2,11 +2,7 @@ import { ApiError, apiFetch, API_URL, type ErrorMessages } from "./api";
 
 // Sama dengan skema di backend/app/api/interview_sessions.py dan interview.py.
 export type AspectKey =
-  | "structure"
-  | "relevance"
-  | "technical_depth"
-  | "measurable_results"
-  | "fluency";
+  "structure" | "relevance" | "technical_depth" | "measurable_results" | "fluency";
 
 export type AspectFeedback = { score: number; feedback: string };
 
@@ -179,6 +175,24 @@ export function submitAudioAnswer(token: string, id: string, number: number, aud
       504: "Transkripsi terlalu lama. Coba lagi atau ketik jawabanmu.",
     },
   );
+}
+
+// Memperbaiki salah dengar istilah teknis di transkrip suara (isi jawaban tidak diubah).
+export async function cleanupTranscript(
+  token: string,
+  id: string,
+  number: number,
+  transcript: string,
+): Promise<string> {
+  const result = await apiFetch<{ transcript: string }>(
+    `${sessionPath(id)}/answers/${number}/transcript-cleanup`,
+    {
+      method: "POST",
+      headers: { ...auth(token), "Content-Type": "application/json" },
+      body: JSON.stringify({ transcript }),
+    },
+  );
+  return result.transcript;
 }
 
 // Respons audio pertanyaan berupa MP3, bukan JSON, jadi tidak lewat apiFetch.
