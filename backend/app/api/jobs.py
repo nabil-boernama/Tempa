@@ -1,14 +1,18 @@
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, HttpUrl
 from sqlalchemy import select
 
+from app.api.auth import CurrentAdmin
+from app.audit import record
 from app.db import Db
-from app.models import CuratedJob
+from app.models import CuratedJob, JobReport, PersonalJob
 
 router = APIRouter(prefix="/jobs", tags=["lowongan"])
+admin_router = APIRouter(prefix="/admin", tags=["administrasi katalog"])
 jakarta_timezone = timezone(timedelta(hours=7), "WIB")
 
 
@@ -45,3 +49,59 @@ def list_jobs(db: Db, include_archived: bool = False) -> list[CuratedJob]:
             CuratedJob.application_deadline >= today,
         )
     return list(db.scalars(query))
+
+
+@router.get("/{job_id}", response_model=JobListing)
+def job_details(job_id: str, db: Db) -> CuratedJob:
+    job = db.get(CuratedJob, job_id)
+    if job is None or not job.active:
+        raise HTTPException(404, "Lowongan tidak ditemukan.")
+    return job
+
+
+class ReportState(BaseModel):
+    resolved: bool
+
+
+class ReportDetails(ReportState):
+    job_id: str
+    title: str
+    description: str
+    source_url: HttpUrl | None
+    reason: str
+    created_at: datetime
+
+
+@admin_router.get("/job-reports", response_model=list[ReportDetails])
+def list_job_reports(admin: CurrentAdmin, db: Db, resolved: bool = False) -> list[ReportDetails]:
+    rows = db.execute(
+        select(JobReport, PersonalJob)
+        .join(PersonalJob, JobReport.job_id == PersonalJob.id)
+        .where(JobReport.resolved == resolved)
+        .order_by(JobReport.created_at.desc(), JobReport.job_id)
+    )
+    return [
+        ReportDetails(
+            job_id=str(report.job_id),
+            title=job.title,
+            description=job.description,
+            source_url=job.source_url,
+            reason=report.reason,
+            resolved=report.resolved,
+            created_at=report.created_at,
+        )
+        for report, job in rows
+    ]
+
+
+@admin_router.patch("/job-reports/{job_id}", response_model=ReportState)
+def set_report_state(job_id: UUID, data: ReportState, admin: CurrentAdmin, db: Db) -> ReportState:
+    report = db.get(JobReport, job_id)
+    if report is None:
+        raise HTTPException(404, "Laporan tidak ditemukan.")
+    if report.resolved != data.resolved:
+        report.resolved = data.resolved
+        action = "job_report.resolve" if data.resolved else "job_report.reopen"
+        record(db, admin, action, "job_report", str(job_id))
+        db.commit()
+    return data

@@ -58,6 +58,13 @@ docker compose up --build
 
 Compose menjalankan frontend, backend, PostgreSQL, dan Azurite untuk penyimpanan CV lokal. Backend menjalankan migrasi saat dimulai. Buka [frontend lokal](http://localhost:3000) atau [Swagger lokal](http://localhost:8000/docs).
 
+### Alur backend tambahan di Swagger
+
+- **Lowongan pribadi.** Gunakan `POST /api/my-jobs/extract` untuk membuat draf dari deskripsi atau URL HTTPS publik. Simpan draf yang sudah diperiksa dengan `POST /api/my-jobs`, ubah status dengan `PATCH /api/my-jobs/{id}/status`, lalu cocokkan dengan CV terkonfirmasi lewat `POST /api/my-jobs/{id}/match`.
+- **Sesi gladi.** Mulai sesi dengan `POST /api/interviews/sessions`. Setiap respons mengembalikan pertanyaan berikutnya. Kirim transkrip atau WAV melalui endpoint jawaban. Sesudah delapan jawaban, sesi menampilkan kartu hasil. Daftar sesi dapat disaring berdasarkan posisi.
+- **Kurasi.** Endpoint `/api/admin/jobs` dan `/api/admin/job-reports` memerlukan akun dengan role admin atau super admin. Penonaktifan menyembunyikan entri dari katalog publik.
+- **Email akun.** Isi konfigurasi SMTP dan `ACCOUNT_LINK_BASE_URL` untuk verifikasi email dan reset kata sandi. Tautan membawa token pada fragmen URL. Halaman frontend perlu membaca token itu dan memanggil endpoint konfirmasi untuk menyelesaikan alur dari UI.
+
 ## Deployment dan demo
 
 Tempa di-host pada satu VM Azure DTETI. Frontend Next.js, backend FastAPI, dan PostgreSQL berjalan di Docker Compose. Caddy menyediakan akses HTTPS, sementara file CV disimpan di Azure Blob Storage.

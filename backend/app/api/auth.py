@@ -46,6 +46,7 @@ class Account(BaseModel):
     id: UUID
     email: EmailStr
     role: Role
+    email_verified: bool
 
 
 def signing_key() -> str:
@@ -62,7 +63,13 @@ def invalid_credentials() -> HTTPException:
 def issue_token(user: User, key: str) -> Token:
     now = datetime.now(UTC)
     token = jwt.encode(
-        {"sub": str(user.id), "iss": issuer, "iat": now, "exp": now + timedelta(hours=1)},
+        {
+            "sub": str(user.id),
+            "iss": issuer,
+            "iat": now,
+            "exp": now + timedelta(hours=1),
+            "ver": user.token_version,
+        },
         key,
         algorithm="HS256",
     )
@@ -86,7 +93,7 @@ def get_current_user(
     except (jwt.InvalidTokenError, ValueError) as exc:
         raise invalid_credentials() from exc
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or claims.get("ver", 0) != user.token_version:
         raise invalid_credentials()
     return user
 
@@ -177,7 +184,7 @@ def google_login(data: GoogleCredential, db: Db) -> Token:
         # Tidak digabung otomatis: akun email-password belum memverifikasi kepemilikan email,
         # jadi penggabungan otomatis membuka celah pengambilalihan akun.
         raise HTTPException(409, "Email sudah terdaftar. Masuk dengan email dan kata sandi.")
-    user = User(email=email, password_hash=None, google_sub=google_sub)
+    user = User(email=email, password_hash=None, google_sub=google_sub, email_verified=True)
     db.add(user)
     try:
         db.commit()

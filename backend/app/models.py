@@ -8,6 +8,7 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
     true,
@@ -30,6 +31,8 @@ class User(Base):
     # "user", "admin" (kurasi lowongan, FR-9), atau "super_admin" (juga kelola role
     # dan baca audit log). Super admin pertama ditetapkan lewat `python -m app.admin_cli`.
     role: Mapped[str] = mapped_column(String(16), default="user", server_default="user")
+    email_verified: Mapped[bool] = mapped_column(default=False)
+    token_version: Mapped[int] = mapped_column(default=0)
 
 
 class Profile(Base):
@@ -94,3 +97,69 @@ class AuditLog(Base):
     target_type: Mapped[str] = mapped_column(String(20))
     target_id: Mapped[str] = mapped_column(String(64))
     details: Mapped[dict] = mapped_column(JSON)
+
+
+class PersonalJob(Base):
+    __tablename__ = "personal_jobs"
+    __table_args__ = (UniqueConstraint("user_id", "catalog_id", name="uq_personal_jobs_catalog"),)
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    catalog_id: Mapped[str | None] = mapped_column(
+        ForeignKey("curated_jobs.id", ondelete="SET NULL")
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    organization: Mapped[str] = mapped_column(String(180))
+    location: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text)
+    required_skills: Mapped[list[str]] = mapped_column(JSON)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class JobReport(Base):
+    __tablename__ = "job_reports"
+
+    job_id: Mapped[UUID] = mapped_column(
+        ForeignKey("personal_jobs.id", ondelete="CASCADE"), primary_key=True
+    )
+    reason: Mapped[str] = mapped_column(String(1000))
+    resolved: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InterviewSession(Base):
+    __tablename__ = "interview_sessions"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_title: Mapped[str] = mapped_column(String(200))
+    job_key: Mapped[str] = mapped_column(String(600))
+    questions: Mapped[list[str]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InterviewAnswer(Base):
+    __tablename__ = "interview_answers"
+
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("interview_sessions.id", ondelete="CASCADE"), primary_key=True
+    )
+    question_number: Mapped[int] = mapped_column(primary_key=True)
+    transcript: Mapped[str] = mapped_column(Text)
+    speech_observations: Mapped[str | None] = mapped_column(Text)
+    evaluation: Mapped[dict] = mapped_column(JSON)
+
+
+class AccountAction(Base):
+    __tablename__ = "account_actions"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    purpose: Mapped[str] = mapped_column(String(16), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    issued_at: Mapped[int]
+    expires_at: Mapped[int]
+    token_version: Mapped[int]

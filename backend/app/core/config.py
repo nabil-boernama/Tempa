@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import AnyHttpUrl, SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     azure_storage_cv_container: str = "cvs"
     # Client ID OAuth Google (Google Identity Services) untuk login Google.
     google_client_id: str = ""
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_sender: str = ""
+    account_link_base_url: AnyHttpUrl = AnyHttpUrl("http://localhost:3000")
 
     @property
     def cors_origin_list(self) -> list[str]:
