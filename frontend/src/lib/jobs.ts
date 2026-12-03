@@ -297,6 +297,7 @@ export function errorText(error: unknown) {
   return error instanceof ApiError ? error.message : "Terjadi kesalahan. Coba lagi.";
 }
 
-export function skillAnalysisHref(myJobId: string) {
-  return `/skill-analysis?job=${enc(myJobId)}`;
+// run=true: Skill Analysis langsung menjalankan analisis bila lowongan itu belum punya hasil.
+export function skillAnalysisHref(myJobId: string, run = false) {
+  return `/skill-analysis?job=${enc(myJobId)}${run ? "&run=1" : ""}`;
 }

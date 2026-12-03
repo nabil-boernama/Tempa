@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import UserJobModal from "@/components/jobs/UserJobModal";
 import {
   errorText,
@@ -303,6 +303,8 @@ function SkillAnalysis() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedJob = searchParams.get("job") ?? "";
+  const autoRun = searchParams.get("run") === "1";
+  const autoRan = useRef(false);
 
   const [myJobs, setMyJobs] = useState<PersonalJob[] | null>(null);
   const [catalog, setCatalog] = useState<CuratedJob[]>([]);
@@ -401,6 +403,14 @@ function SkillAnalysis() {
     }
   }
 
+  // Datang dari tombol "Analisis kecocokan": jalankan sekali bila lowongan ini belum punya hasil.
+  useEffect(() => {
+    if (!autoRun || autoRan.current || !canRun || result || running) return;
+    if (selection !== requestedJob) return;
+    autoRan.current = true;
+    void Promise.resolve().then(analyze);
+  });
+
   if (!session) return null;
 
   const saved = (myJobs ?? []).filter((job) => job.status === "saved");
@@ -457,7 +467,7 @@ function SkillAnalysis() {
             title={!cvReady ? "Konfirmasi CV di My CV terlebih dahulu" : undefined}
           >
             <SaIcon name="refresh" />
-            {running ? "Menganalisis..." : "Analisis Ulang CV"}
+            {running ? "Menganalisis..." : result ? "Analisis Ulang CV" : "Analisis CV"}
           </button>
         </header>
 
@@ -561,7 +571,7 @@ function SkillAnalysis() {
                 ? `Analisis terakhir ${formatDate(result.analyzed_at)}. Skor = 60% kemiripan isi CV dan lowongan + 40% skill yang terpenuhi.`
                 : selectedJob && selectedJob.required_skills.length === 0
                   ? "Lowongan ini belum punya daftar skill. Tambahkan skill lewat My Jobs agar bisa dianalisis."
-                  : "Belum ada hasil analisis untuk lowongan ini. Klik Analisis Ulang CV."}
+                  : "Belum ada hasil analisis untuk lowongan ini. Klik Analisis CV."}
               {myJobs.length === 0 && unsavedCatalog.length === 0 ? (
                 <>
                   {" "}

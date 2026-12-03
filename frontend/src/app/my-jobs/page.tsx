@@ -389,7 +389,7 @@ export default function MyJobsPage() {
                         >
                           Hapus
                         </button>
-                        <Link href={skillAnalysisHref(job.id)}>Analisis kecocokan</Link>
+                        <Link href={skillAnalysisHref(job.id, true)}>Analisis kecocokan</Link>
                         {job.catalog_id ? (
                           <Link href={`/job-vacancies/${encodeURIComponent(job.catalog_id)}`}>
                             View Details <span aria-hidden="true">→</span>

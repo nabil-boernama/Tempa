@@ -598,7 +598,7 @@ export default function JobVacanciesPage() {
         <UserJobModal
           token={session.token}
           onClose={() => setShowAnalyze(false)}
-          onSaved={(job) => router.push(skillAnalysisHref(job.id))}
+          onSaved={(job) => router.push(skillAnalysisHref(job.id, true))}
         />
       )}
     </main>
