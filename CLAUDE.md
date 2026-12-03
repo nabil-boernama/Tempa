@@ -41,9 +41,14 @@ cd frontend && bun run lint && bun run build
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
 ```
 
+## Keputusan infrastruktur (3 Des 2026)
+
+- **Database:** Postgres + pgvector (Azure Database for PostgreSQL Flexible). Lokal lewat
+  `docker compose`; SQLite tetap bisa untuk dev cepat.
+- **Hosting (#10):** Azure Container Apps, image di-build dengan `az acr build`. Skrip dan
+  batasan subscription lab ada di `infra/azure/`.
+- **File CV (#16):** Azure Blob Storage (container privat `cvs`); lokal memakai Azurite.
+
 ## Keputusan yang belum diambil
 
-- **Database:** belum dipilih. ERD punya `Job.embedding`, jadi kandidat kuat Postgres + pgvector
-  (didukung Azure Database for PostgreSQL). Putuskan sebelum #14 (auth) karena menentukan ORM/migrasi.
-- **Hosting Azure (#10):** App Service vs Container Apps. Frontend sudah `output: "standalone"`.
 - **shadcn/ui:** belum di-init; menunggu keputusan UI di #9.

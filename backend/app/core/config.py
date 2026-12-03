@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     azure_openai_endpoint: AnyHttpUrl | None = None
     azure_openai_api_key: SecretStr = SecretStr("")
     azure_openai_chat_deployment: str = ""
+    # Penyimpanan file CV (Azure Blob Storage; lokal memakai emulator Azurite).
+    azure_storage_connection_string: SecretStr = SecretStr("")
+    azure_storage_cv_container: str = "cvs"
+    # Client ID OAuth Google (Google Identity Services) untuk login Google.
+    google_client_id: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
