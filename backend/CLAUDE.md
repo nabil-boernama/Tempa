@@ -30,5 +30,13 @@ tests/              pytest + fastapi.testclient.TestClient
 - `CORS_ORIGINS` adalah string dipisah koma (bukan JSON list); dipecah oleh `cors_origin_list`.
 - TestClient memakai `httpx2` (Starlette menandai `httpx` deprecated untuk TestClient).
 - Setiap endpoint baru disertai test di `tests/`.
-- Belum ada DB/ORM/auth — itu cakupan #14 dan seterusnya. Ikuti model data di
-  `docs/assets/erd.png` (User, Profile, CV, Job, Skill, Match, Session, Question, Answer, Report).
+- DB: SQLAlchemy 2 + Alembic (`migrations/versions/`, nomor urut `000N`). SQLite untuk dev cepat,
+  Postgres (+pgvector) di docker-compose dan produksi. Pakai `op.batch_alter_table` agar migrasi
+  jalan di keduanya.
+- Auth: `CurrentUser` dari `app/api/auth.py` (JWT HS256, argon2). Login Google lewat
+  `POST /api/auth/google` (ID token Google Identity Services, cocok di `GOOGLE_CLIENT_ID`).
+- PDF CV disimpan di Azure Blob lewat dependency `CVStorageDep` (`app/services/blob_storage.py`);
+  lokal pakai Azurite. Di test, `tests/conftest.py` mengganti storage dengan versi in-memory dan
+  tidak membaca `backend/.env`.
+- Ikuti model data di `docs/assets/erd.png` (User, Profile, CV, Job, Skill, Match, Session,
+  Question, Answer, Report).

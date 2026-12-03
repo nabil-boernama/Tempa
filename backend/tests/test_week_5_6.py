@@ -3,17 +3,11 @@ from io import BytesIO
 
 import httpx
 import pytest
-from alembic import command
-from alembic.config import Config
-from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.core.config import get_settings
-from app.db import get_engine
-from app.main import app
 
-client = TestClient(app)
 extraction = {"skills": ["Python", "Git"], "experience": ["Membuat API"], "education": []}
 profile = {
     "name": "Alya",
@@ -25,20 +19,7 @@ profile = {
 }
 
 
-@pytest.fixture(autouse=True)
-def database(tmp_path, monkeypatch):
-    url = f"sqlite:///{tmp_path / 'test.db'}"
-    monkeypatch.setenv("DATABASE_URL", url)
-    monkeypatch.setenv("JWT_SECRET", "tempa-test-secret-key-at-least-32-bytes")
-    get_settings.cache_clear()
-    command.upgrade(Config("alembic.ini"), "head")
-    yield
-    get_engine(url).dispose()
-    get_engine.cache_clear()
-    get_settings.cache_clear()
-
-
-def auth_headers(email="alya@example.com"):
+def auth_headers(client, email="alya@example.com"):
     registered = client.post(
         "/api/auth/register", json={"email": email, "password": "password-test"}
     )
@@ -72,10 +53,10 @@ def sample_pdf():
     return data.getvalue()
 
 
-def test_account_and_profile():
+def test_account_and_profile(client):
     assert client.get("/api/health").json() == {"status": "ok"}
     assert client.get("/api/profile").status_code == 401
-    headers = auth_headers()
+    headers = auth_headers(client)
     assert client.get("/api/auth/me", headers=headers).json()["email"] == "alya@example.com"
     login = {"email": "ALYA@example.com", "password": "password-test"}
     assert client.post("/api/auth/register", json=login).status_code == 409
@@ -88,9 +69,9 @@ def test_account_and_profile():
     assert client.get("/api/profile", headers=headers).json() == updated
 
 
-def test_cv_validation_confirmation_ownership_and_matching(monkeypatch):
-    headers = auth_headers()
-    other_user = auth_headers("other@example.com")
+def test_cv_validation_confirmation_ownership_and_matching(client, monkeypatch):
+    headers = auth_headers(client)
+    other_user = auth_headers(client, "other@example.com")
     monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://example.openai.azure.com")
     monkeypatch.setenv("AZURE_OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("AZURE_OPENAI_CHAT_DEPLOYMENT", "chat-test")
@@ -153,8 +134,13 @@ def test_cv_validation_confirmation_ownership_and_matching(monkeypatch):
         ("wav", "audio/x-wav", "audio/wav"),
     ],
 )
-def test_speech_wires_locale_and_escapes_ssml(monkeypatch, extension, upload_type, forwarded_type):
-    headers = auth_headers()
+def test_speech_wires_locale_and_escapes_ssml(
+    client, monkeypatch, extension, upload_type, forwarded_type
+):
+    headers = auth_headers(client)
+    for name in ("AZURE_SPEECH_ENDPOINT", "AZURE_SPEECH_REGION", "AZURE_SPEECH_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    get_settings.cache_clear()
     request = {"text": "Python & SQL?"}
     files = {"file": (f"answer.{extension}", b"audio-demo", upload_type)}
     assert client.post("/api/speech/synthesis", headers=headers, json=request).status_code == 503
@@ -191,8 +177,8 @@ def test_speech_wires_locale_and_escapes_ssml(monkeypatch, extension, upload_typ
 @pytest.mark.parametrize(
     "speech_observations", [None, "Tempo konsisten dan jeda antarkalimat jelas."]
 )
-def test_interview_evaluation_uses_available_evidence(monkeypatch, speech_observations):
-    headers = auth_headers()
+def test_interview_evaluation_uses_available_evidence(client, monkeypatch, speech_observations):
+    headers = auth_headers(client)
     path = "/api/interviews/evaluations"
 
     def complete(prompt, text):
@@ -225,8 +211,8 @@ def test_interview_evaluation_uses_available_evidence(monkeypatch, speech_observ
     assert (result["aspects"]["fluency"] is None) == (speech_observations is None)
 
 
-def test_interview_evaluation_rejects_invalid_model_output(monkeypatch):
-    headers = auth_headers()
+def test_interview_evaluation_rejects_invalid_model_output(client, monkeypatch):
+    headers = auth_headers(client)
     monkeypatch.setattr("app.api.interview.request_json", lambda *_: '{"structure": 42}')
     response = client.post(
         "/api/interviews/evaluations",
@@ -236,7 +222,7 @@ def test_interview_evaluation_rejects_invalid_model_output(monkeypatch):
     assert response.status_code == 502
 
 
-def test_curated_jobs_seed_filters_expired_applications(monkeypatch):
+def test_curated_jobs_seed_filters_expired_applications(client, monkeypatch):
     from datetime import date
 
     monkeypatch.setattr("app.api.jobs.jakarta_today", lambda: date(2026, 12, 3))
