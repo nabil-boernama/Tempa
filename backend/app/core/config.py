@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Penyimpanan file CV (Azure Blob Storage; lokal memakai emulator Azurite).
     azure_storage_connection_string: SecretStr = SecretStr("")
     azure_storage_cv_container: str = "cvs"
+    # Client ID OAuth Google (Google Identity Services) untuk login Google.
+    google_client_id: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
