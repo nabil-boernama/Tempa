@@ -15,12 +15,12 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
 
-  async function signUp(getToken: () => Promise<string>) {
+  async function signUp(getToken: () => Promise<string>, next: string) {
     setSubmitting(true);
     setMessage("");
     try {
       saveToken(await getToken(), true);
-      router.push("/dashboard");
+      router.push(next);
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : "Pendaftaran gagal. Coba lagi.");
       setMessageType("error");
@@ -32,6 +32,7 @@ export default function RegisterPage() {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
+    const fullName = String(formData.get("fullName") ?? "");
     const email = String(formData.get("email"));
     const password = formData.get("password") as string;
     const confirmPassword = formData.get("confirmPassword") as string;
@@ -48,8 +49,8 @@ export default function RegisterPage() {
       return;
     }
 
-    // Nama lengkap belum dikirim: backend menyimpannya lewat profil saat onboarding.
-    void signUp(() => register(email, password));
+    // Akun email + kata sandi diarahkan ke /verify-email; akun Google sudah terverifikasi.
+    void signUp(() => register(email, password, fullName), "/verify-email");
   }
 
   return (
@@ -87,6 +88,7 @@ export default function RegisterPage() {
                 type="text"
                 placeholder="Enter your full name"
                 autoComplete="name"
+                maxLength={120}
                 required
               />
             </div>
@@ -196,7 +198,9 @@ export default function RegisterPage() {
 
           <GoogleSignIn
             text="signup_with"
-            onCredential={(credential) => void signUp(() => loginWithGoogle(credential))}
+            onCredential={(credential) =>
+              void signUp(() => loginWithGoogle(credential), "/dashboard")
+            }
           />
 
           <p className="signup-prompt">
