@@ -1,8 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
-import { logout } from "@/lib/session";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import UserJobModal from "@/components/jobs/UserJobModal";
+import {
+  daysUntil,
+  deleteMyJob,
+  errorText,
+  formatDate,
+  initialOf,
+  listJobs,
+  listMyJobs,
+  readStoredMatches,
+  saveCatalogJob,
+  skillAnalysisHref,
+  type CuratedJob,
+  type PersonalJob,
+} from "@/lib/jobs";
+import { logout, useSession } from "@/lib/session";
+import "./job-vacancies.css";
 
 type IconName =
   | "dashboard"
@@ -162,144 +179,98 @@ const navigation = [
   },
 ];
 
-type Job = {
-  id: number;
-  title: string;
-  company: string;
-  initial: string;
-  type: string;
-  location: string;
-  workMode: string;
-  description: string;
-  posted: string;
-  match: number;
-};
-
-const jobs: Job[] = [
-  {
-    id: 1,
-    title: "UI/UX Design Intern",
-    company: "PT Kreatif Digital Indonesia",
-    initial: "K",
-    type: "Internship",
-    location: "Yogyakarta",
-    workMode: "Hybrid",
-    description:
-      "An opportunity to develop user-centered digital products and improve your design skills.",
-    posted: "2 days ago",
-    match: 85,
-  },
-  {
-    id: 2,
-    title: "Frontend Developer Intern",
-    company: "PT Teknologi Nusantara",
-    initial: "T",
-    type: "Internship",
-    location: "Indonesia",
-    workMode: "Remote",
-    description:
-      "Join the team to improve your coding and design skills while building modern web applications.",
-    posted: "5 days ago",
-    match: 78,
-  },
-  {
-    id: 3,
-    title: "Software Engineer (Full-time)",
-    company: "PT Niagatek Teknologi",
-    initial: "N",
-    type: "Full-time",
-    location: "Yogyakarta",
-    workMode: "Office",
-    description:
-      "A permanent position that offers opportunities to grow your engineering skills.",
-    posted: "1 day ago",
-    match: 74,
-  },
-  {
-    id: 4,
-    title: "Product Design Intern",
-    company: "PT Inovasi Digital",
-    initial: "I",
-    type: "Internship",
-    location: "Jakarta",
-    workMode: "Hybrid",
-    description:
-      "Collaborate with product teams to create intuitive and accessible user experiences.",
-    posted: "3 days ago",
-    match: 72,
-  },
-  {
-    id: 5,
-    title: "Junior Web Developer",
-    company: "PT Solusi Teknologi",
-    initial: "S",
-    type: "Full-time",
-    location: "Indonesia",
-    workMode: "Remote",
-    description:
-      "Build and maintain responsive web applications with a collaborative engineering team.",
-    posted: "4 days ago",
-    match: 69,
-  },
-  {
-    id: 6,
-    title: "Graphic Designer",
-    company: "PT Media Kreatif",
-    initial: "M",
-    type: "Part-time",
-    location: "Yogyakarta",
-    workMode: "Office",
-    description:
-      "Create visual assets and marketing materials for digital campaigns.",
-    posted: "6 days ago",
-    match: 65,
-  },
-];
-
-const categories = [
-  "All Jobs",
-  "Internship",
-  "Full-time",
-  "Part-time",
-  "Remote",
-];
+const categories = ["All Jobs", "Saved", "Applied", "Closing Soon", "Closed"] as const;
+type Category = (typeof categories)[number];
+const ALL_LOCATIONS = "All Locations";
+const ALL_ORGANIZATIONS = "All Organizations";
+const jobsPerPage = 6;
 
 export default function JobVacanciesPage() {
+  const session = useSession();
+  const router = useRouter();
+  const [allJobs, setAllJobs] = useState<CuratedJob[] | null>(null);
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  // Lowongan katalog yang sudah ada di My Jobs, dikunci dengan id katalog.
+  const [saved, setSaved] = useState<Map<string, PersonalJob>>(new Map());
+  const [scores, setScores] = useState<Map<string, number>>(new Map());
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All Jobs");
-  const [location, setLocation] = useState("All Locations");
-  const [workMode, setWorkMode] = useState("All Work Modes");
+  const [category, setCategory] = useState<Category>("All Jobs");
+  const [location, setLocation] = useState(ALL_LOCATIONS);
+  const [organization, setOrganization] = useState(ALL_ORGANIZATIONS);
   const [page, setPage] = useState(1);
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [showAnalyze, setShowAnalyze] = useState(false);
-  const [jobDescription, setJobDescription] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    Promise.all([listJobs(true), listJobs(false), listMyJobs(session.token)])
+      .then(([everything, open, mine]) => {
+        if (!active) return;
+        setAllJobs(everything);
+        setOpenIds(new Set(open.map((job) => job.id)));
+        const byCatalog = new Map<string, PersonalJob>();
+        for (const job of mine) if (job.catalog_id) byCatalog.set(job.catalog_id, job);
+        setSaved(byCatalog);
+        const stored = readStoredMatches(session.account.id);
+        setScores(
+          new Map(
+            stored
+              .filter((item) => item.catalog_id)
+              .map((item) => [item.catalog_id as string, item.score]),
+          ),
+        );
+        setLoadError("");
+      })
+      .catch((error) => {
+        if (active) setLoadError(errorText(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, reload]);
+
+  const locations = useMemo(
+    () => [...new Set((allJobs ?? []).map((job) => job.location))].sort(),
+    [allJobs],
+  );
+  const organizations = useMemo(
+    () => [...new Set((allJobs ?? []).map((job) => job.organization))].sort(),
+    [allJobs],
+  );
 
   const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const query = search.toLowerCase();
+    const query = search.toLowerCase().trim();
+    return (allJobs ?? []).filter((job) => {
+      const open = openIds.has(job.id);
+      const status = saved.get(job.id)?.status;
       const matchesSearch =
-        job.title.toLowerCase().includes(query) ||
-        job.company.toLowerCase().includes(query) ||
-        job.description.toLowerCase().includes(query);
-
+        !query ||
+        [job.title, job.organization, job.unit, job.description, ...job.skill_tags].some(
+          (value) => value.toLowerCase().includes(query),
+        );
       const matchesCategory =
-        category === "All Jobs" ||
-        job.type === category ||
-        (category === "Remote" && job.workMode === "Remote");
-
-      const matchesLocation =
-        location === "All Locations" || job.location === location;
-
-      const matchesWorkMode =
-        workMode === "All Work Modes" || job.workMode === workMode;
-
+        category === "All Jobs"
+          ? open
+          : category === "Saved"
+            ? status === "saved"
+            : category === "Applied"
+              ? status === "applied"
+              : category === "Closing Soon"
+                ? open && daysUntil(job.application_deadline) <= 7
+                : !open;
       return (
-        matchesSearch && matchesCategory && matchesLocation && matchesWorkMode
+        matchesSearch &&
+        matchesCategory &&
+        (location === ALL_LOCATIONS || job.location === location) &&
+        (organization === ALL_ORGANIZATIONS || job.organization === organization)
       );
     });
-  }, [search, category, location, workMode]);
+  }, [allJobs, openIds, saved, search, category, location, organization]);
 
-  const jobsPerPage = 3;
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / jobsPerPage));
   const currentPage = Math.min(page, totalPages);
   const visibleJobs = filteredJobs.slice(
@@ -307,7 +278,7 @@ export default function JobVacanciesPage() {
     currentPage * jobsPerPage,
   );
 
-  function changeCategory(value: string) {
+  function changeCategory(value: Category) {
     setCategory(value);
     setPage(1);
   }
@@ -315,10 +286,42 @@ export default function JobVacanciesPage() {
   function resetFilters() {
     setSearch("");
     setCategory("All Jobs");
-    setLocation("All Locations");
-    setWorkMode("All Work Modes");
+    setLocation(ALL_LOCATIONS);
+    setOrganization(ALL_ORGANIZATIONS);
     setPage(1);
   }
+
+  async function toggleSaved(job: CuratedJob) {
+    if (!session) return;
+    const entry = saved.get(job.id);
+    if (
+      entry?.status === "applied" &&
+      !window.confirm("Lowongan ini sudah ditandai dilamar. Hapus dari My Jobs?")
+    ) {
+      return;
+    }
+    setPending(job.id);
+    setActionError("");
+    try {
+      if (entry) {
+        await deleteMyJob(session.token, entry.id);
+        setSaved((map) => {
+          const next = new Map(map);
+          next.delete(job.id);
+          return next;
+        });
+      } else {
+        const created = await saveCatalogJob(session.token, job.id);
+        setSaved((map) => new Map(map).set(job.id, created));
+      }
+    } catch (error) {
+      setActionError(errorText(error));
+    } finally {
+      setPending(null);
+    }
+  }
+
+  if (!session) return null;
 
   return (
     <main className="dashboard-page">
@@ -380,7 +383,7 @@ export default function JobVacanciesPage() {
           <Icon name="search" />
           <input
             type="search"
-            placeholder="Search job title, company, or keyword..."
+            placeholder="Cari posisi, instansi, atau skill..."
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -412,29 +415,29 @@ export default function JobVacanciesPage() {
                   setLocation(event.target.value);
                   setPage(1);
                 }}
-                aria-label="Filter by location"
+                aria-label="Filter lokasi"
               >
-                <option>All Locations</option>
-                <option>Yogyakarta</option>
-                <option>Jakarta</option>
-                <option>Indonesia</option>
+                <option>{ALL_LOCATIONS}</option>
+                {locations.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
               </select>
             </label>
 
             <label className="job-select">
-              <Icon name="monitor" />
+              <Icon name="briefcase" />
               <select
-                value={workMode}
+                value={organization}
                 onChange={(event) => {
-                  setWorkMode(event.target.value);
+                  setOrganization(event.target.value);
                   setPage(1);
                 }}
-                aria-label="Filter by work mode"
+                aria-label="Filter instansi"
               >
-                <option>All Work Modes</option>
-                <option>Remote</option>
-                <option>Hybrid</option>
-                <option>Office</option>
+                <option>{ALL_ORGANIZATIONS}</option>
+                {organizations.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -443,60 +446,108 @@ export default function JobVacanciesPage() {
         <div className="job-results-heading">
           <div>
             <h2>Available Jobs</h2>
-            <p>{filteredJobs.length} jobs found</p>
+            <p>{allJobs ? `${filteredJobs.length} lowongan ditemukan` : "Memuat lowongan..."}</p>
           </div>
           {(search ||
             category !== "All Jobs" ||
-            location !== "All Locations" ||
-            workMode !== "All Work Modes") && (
+            location !== ALL_LOCATIONS ||
+            organization !== ALL_ORGANIZATIONS) && (
             <button type="button" onClick={resetFilters}>
               Clear filters
             </button>
           )}
         </div>
 
+        {actionError ? (
+          <p className="jv-alert" role="alert">
+            {actionError}
+          </p>
+        ) : null}
+
         <div className="job-list">
-          {visibleJobs.length > 0 ? (
-            visibleJobs.map((job) => (
-              <article className="vacancy-card" key={job.id}>
-                <div className="vacancy-company-logo">{job.initial}</div>
+          {loadError ? (
+            <div className="job-empty-state">
+              <h3>Lowongan gagal dimuat</h3>
+              <p>{loadError}</p>
+              <button type="button" onClick={() => setReload((value) => value + 1)}>
+                Coba lagi
+              </button>
+            </div>
+          ) : !allJobs ? (
+            <div className="jv-loading" aria-busy="true">
+              Memuat lowongan...
+            </div>
+          ) : visibleJobs.length > 0 ? (
+            visibleJobs.map((job) => {
+              const status = saved.get(job.id)?.status;
+              const score = scores.get(job.id);
+              const open = openIds.has(job.id);
+              const left = daysUntil(job.application_deadline);
+              return (
+                <article className="vacancy-card" key={job.id}>
+                  <div className="vacancy-company-logo">{initialOf(job.organization)}</div>
 
-                <div className="vacancy-content">
-                  <div className="vacancy-topline">
-                    <div>
-                      <h3>{job.title}</h3>
-                      <p className="vacancy-company">{job.company}</p>
+                  <div className="vacancy-content">
+                    <div className="vacancy-topline">
+                      <div>
+                        <h3>{job.title}</h3>
+                        <p className="vacancy-company">{job.organization}</p>
+                      </div>
+                      {score !== undefined ? (
+                        <span className="vacancy-match">{score}% Match</span>
+                      ) : null}
                     </div>
-                    <span className="vacancy-match">{job.match}% Match</span>
-                  </div>
 
-                  <div className="vacancy-tags">
-                    <span>{job.type}</span>
-                    <span>{job.location}</span>
-                    <span>{job.workMode}</span>
-                  </div>
+                    <div className="vacancy-tags">
+                      <span>{job.location}</span>
+                      {job.unit ? <span>{job.unit}</span> : null}
+                      {status ? (
+                        <span className="jv-status-tag">
+                          {status === "applied" ? "Sudah dilamar" : "Disimpan"}
+                        </span>
+                      ) : null}
+                      {!open ? <span className="jv-closed-tag">Ditutup</span> : null}
+                    </div>
 
-                  <p className="vacancy-description">{job.description}</p>
+                    <p className="vacancy-description">{job.description}</p>
 
-                  <div className="vacancy-footer">
-                    <span className="vacancy-posted">
-                      <Icon name="calendar" />
-                      Posted {job.posted}
-                    </span>
-                    <Link
-                      href={`/job-vacancies/${job.id}`}
-                      className="vacancy-details-button"
-                    >
-                      View Details →
-                    </Link>
+                    <div className="vacancy-footer">
+                      <span className="vacancy-posted">
+                        <Icon name="calendar" />
+                        Tenggat {formatDate(job.application_deadline)}
+                        {open && left >= 0 && left <= 7 ? ` (${left} hari lagi)` : ""}
+                      </span>
+                      <div className="jv-card-actions">
+                        <button
+                          type="button"
+                          className={`jv-save-button${status ? " active" : ""}`}
+                          onClick={() => toggleSaved(job)}
+                          disabled={pending === job.id}
+                          aria-pressed={Boolean(status)}
+                        >
+                          <Icon name="saved" />
+                          {pending === job.id ? "..." : status ? "Tersimpan" : "Simpan"}
+                        </button>
+                        <Link
+                          href={`/job-vacancies/${encodeURIComponent(job.id)}`}
+                          className="vacancy-details-button"
+                        >
+                          View Details →
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))
+                </article>
+              );
+            })
           ) : (
             <div className="job-empty-state">
-              <h3>No jobs found</h3>
-              <p>Try changing your search keywords or filters.</p>
+              <h3>Tidak ada lowongan</h3>
+              <p>
+                {category === "Saved" || category === "Applied"
+                  ? "Belum ada lowongan di kategori ini. Simpan lowongan dari daftar untuk melihatnya di sini."
+                  : "Coba ubah kata kunci pencarian atau filter."}
+              </p>
               <button type="button" onClick={resetFilters}>
                 Reset filters
               </button>
@@ -504,7 +555,7 @@ export default function JobVacanciesPage() {
           )}
         </div>
 
-        {filteredJobs.length > 0 && (
+        {filteredJobs.length > jobsPerPage && (
           <nav className="job-pagination" aria-label="Job pages">
             <button
               type="button"
@@ -543,87 +594,12 @@ export default function JobVacanciesPage() {
         )}
       </section>
 
-      {selectedJob && (
-        <div
-          className="job-modal-backdrop"
-          onClick={() => setSelectedJob(null)}
-        >
-          <section
-            className="job-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="job-detail-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="job-modal-close"
-              onClick={() => setSelectedJob(null)}
-              aria-label="Close"
-            >
-              <Icon name="close" />
-            </button>
-            <span className="vacancy-match">{selectedJob.match}% Match</span>
-            <h2 id="job-detail-title">{selectedJob.title}</h2>
-            <p className="vacancy-company">{selectedJob.company}</p>
-            <div className="vacancy-tags">
-              <span>{selectedJob.type}</span>
-              <span>{selectedJob.location}</span>
-              <span>{selectedJob.workMode}</span>
-            </div>
-            <h3>Job Description</h3>
-            <p>{selectedJob.description}</p>
-            <p className="job-demo-note">
-              Demo content — job application integration will be added later.
-            </p>
-          </section>
-        </div>
-      )}
-
       {showAnalyze && (
-        <div
-          className="job-modal-backdrop"
-          onClick={() => setShowAnalyze(false)}
-        >
-          <section
-            className="job-modal job-analyze-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="analyze-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="job-modal-close"
-              onClick={() => setShowAnalyze(false)}
-              aria-label="Close"
-            >
-              <Icon name="close" />
-            </button>
-            <h2 id="analyze-title">Analyze a Job</h2>
-            <p>Paste a job description to prepare it for skill matching.</p>
-            <textarea
-              value={jobDescription}
-              onChange={(event) => setJobDescription(event.target.value)}
-              placeholder="Paste the job description here..."
-              rows={7}
-            />
-            <button
-              type="button"
-              className="job-analyze-button job-analyze-submit"
-              disabled={!jobDescription.trim()}
-              onClick={() => {
-                setShowAnalyze(false);
-                alert(
-                  "Job description saved in this demo. AI analysis will be connected later.",
-                );
-              }}
-            >
-              Continue
-            </button>
-            <p className="job-demo-note">
-              Demo only — AI analysis is not connected yet.
-            </p>
-          </section>
-        </div>
+        <UserJobModal
+          token={session.token}
+          onClose={() => setShowAnalyze(false)}
+          onSaved={(job) => router.push(skillAnalysisHref(job.id))}
+        />
       )}
     </main>
   );

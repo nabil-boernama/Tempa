@@ -1,0 +1,152 @@
+.uj-modal {
+  max-width: 600px;
+}
+
+.uj-modal h2 {
+  margin-top: 0;
+}
+
+.uj-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.uj-lead {
+  margin: 0;
+  color: #475467;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.uj-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f3f6ff;
+}
+
+.uj-tabs button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #475467;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uj-tabs button.active {
+  background: #fff;
+  color: #4969d8;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+}
+
+.uj-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.uj-label input,
+.uj-label textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  outline-color: #4969d8;
+  color: #1d2939;
+  font: inherit;
+  font-weight: 400;
+}
+
+.uj-label textarea {
+  resize: vertical;
+}
+
+.uj-label small {
+  color: #667085;
+  font-weight: 400;
+}
+
+.uj-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.uj-assumptions {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #fedf89;
+  border-radius: 10px;
+  background: #fffaeb;
+  color: #93370d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.uj-assumptions-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.uj-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fef3f2;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.uj-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.uj-primary,
+.uj-secondary {
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uj-primary {
+  border: 0;
+  background: #4969d8;
+  color: #fff;
+}
+
+.uj-primary:hover {
+  background: #3e5fc8;
+}
+
+.uj-secondary {
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  color: #344054;
+}
+
+.uj-primary:disabled,
+.uj-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .uj-row {
+    grid-template-columns: 1fr;
+  }
+}
