@@ -50,7 +50,8 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   nama deployment tetap sehingga env tidak berubah) dan `tempa-embedding`
   (text-embedding-3-small); Azure Speech untuk baca pertanyaan dan jawaban suara
   (teks muncul langsung saat bicara, salah dengar istilah dirapikan AI sebelum dinilai;
-  cadangan rekam lalu kirim).
+  jalur cadangan mengisi kotak jawaban setelah rekaman berhenti). Penilaian dimulai saat pengguna
+  mengirim teks yang sudah diperiksa.
 - Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
   tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Interview History
   dan Mock Interview versi Figma terbaru Yuki.
