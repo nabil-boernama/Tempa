@@ -1,5 +1,6 @@
 import { ApiError, apiFetch } from "./api";
 import type { Role } from "./auth";
+import type { EmploymentType, JobWorkMode } from "./jobs";
 
 // Sama dengan JobInput/AdminJob di backend (backend/app/api/admin_jobs.py).
 export type JobInput = {
@@ -14,6 +15,8 @@ export type JobInput = {
   application_deadline: string;
   source_url: string;
   verified_on: string;
+  employment_type: EmploymentType;
+  work_mode: JobWorkMode | "";
   active: boolean;
 };
 

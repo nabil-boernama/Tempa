@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
 import {
+  employmentTypeLabel,
   errorText,
   formatDate,
   getJob,
   initialOf,
+  jobTags,
   latestConfirmedCv,
   listMyJobs,
   matchMyJob,
@@ -22,40 +25,14 @@ import {
   type MatchResult,
   type PersonalJob,
 } from "@/lib/jobs";
-import { logout, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
+import { JobDescription } from "../JobDescription";
 import "../job-vacancies.css";
 
-type IconName =
-  | "dashboard"
-  | "profile"
-  | "file"
-  | "briefcase"
-  | "saved"
-  | "chart"
-  | "interview"
-  | "history"
-  | "settings"
-  | "logout"
-  | "building"
-  | "external"
-  | "alert";
+type IconName = "briefcase" | "saved" | "chart" | "external" | "alert";
 
 function Icon({ name }: { name: IconName }) {
   const icons: Record<IconName, ReactNode> = {
-    dashboard: <>
-      <rect x="3" y="3" width="7" height="7" />
-      <rect x="14" y="3" width="7" height="7" />
-      <rect x="3" y="14" width="7" height="7" />
-      <rect x="14" y="14" width="7" height="7" />
-    </>,
-    profile: <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c.6-4 3.4-6 8-6s7.4 2 8 6" />
-    </>,
-    file: <>
-      <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-      <path d="M14 3v6h5M8 13h8M8 17h6" />
-    </>,
     briefcase: <>
       <rect x="3" y="7" width="18" height="14" rx="2" />
       <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
@@ -67,26 +44,6 @@ function Icon({ name }: { name: IconName }) {
     chart: <>
       <path d="M3 3v18h18" />
       <path d="m7 14 4-4 3 3 6-7M16 6h4v4" />
-    </>,
-    interview: <>
-      <path d="M4 5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 3V5Z" />
-      <path d="M8 10h8M8 14h5" />
-    </>,
-    history: <>
-      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-      <path d="M3 3v5h5M12 7v5l3 2" />
-    </>,
-    settings: <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a8 8 0 0 0-2.5-1.4L14 2h-4l-.4 3.1A8 8 0 0 0 7 6.5l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 3l-2 1.5 2 3.5 2.3-1a8 8 0 0 0 2.5 1.4L10 22h4l.4-3.1a8 8 0 0 0 2.5-1.4l2.3 1 2-3.5Z" />
-    </>,
-    logout: <>
-      <path d="M10 17l5-5-5-5M15 12H3" />
-      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-    </>,
-    building: <>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M9 21V9h6v12M7 7h.01M17 7h.01M7 11h.01M17 11h.01M7 15h.01M17 15h.01" />
     </>,
     external: <>
       <path d="M14 3h7v7M10 14 21 3" />
@@ -114,18 +71,6 @@ function Icon({ name }: { name: IconName }) {
     </svg>
   );
 }
-
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
-  { label: "Interview History", href: "/interview-history", icon: "history" as const },
-];
-
 
 type Loaded = { job: CuratedJob; entry: PersonalJob | null };
 
@@ -250,39 +195,7 @@ export default function JobDetailPage() {
     }
   }
 
-  const sidebar = (
-    <aside className="dashboard-sidebar">
-      <Link href="/" className="dashboard-brand">
-        <strong>TEMPA.</strong>
-        <span>Career Preparation Platform</span>
-      </Link>
-
-      <nav className="dashboard-navigation" aria-label="Main navigation">
-        {navigation.map((item) => (
-          <Link
-            href={item.href}
-            key={item.label}
-            className={item.label === "Job Vacancies" ? "active" : ""}
-            aria-current={item.label === "Job Vacancies" ? "page" : undefined}
-          >
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <div className="dashboard-sidebar-bottom">
-        <Link href="/settings">
-          <Icon name="settings" />
-          <span>Settings</span>
-        </Link>
-        <Link href="/login" onClick={logout}>
-          <Icon name="logout" />
-          <span>Logout</span>
-        </Link>
-      </div>
-    </aside>
-  );
+  const sidebar = <AppSidebar active="/job-vacancies" role={session.account.role} />;
 
   if (loadError || !data) {
     return (
@@ -350,12 +263,15 @@ export default function JobDetailPage() {
                 <h2>{job.title}</h2>
                 <p>{job.organization}</p>
                 <div className="job-detail-tags">
-                  <span>{job.location}</span>
-                  {job.unit ? <span>{job.unit}</span> : null}
+                  {jobTags(job).map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
                   {entry ? (
-                    <span>{entry.status === "applied" ? "Sudah dilamar" : "Disimpan"}</span>
+                    <span className="jv-status-pill">
+                      {entry.status === "applied" ? "Sudah dilamar" : "Disimpan"}
+                    </span>
                   ) : null}
-                  {match ? <strong>{match.score}% Match</strong> : null}
+                  {match ? <strong>{match.score}% Cocok</strong> : null}
                 </div>
               </div>
             </div>
@@ -368,7 +284,7 @@ export default function JobDetailPage() {
                 className="job-company-button"
               >
                 <Icon name="external" />
-                Buka Sumber Lowongan
+                Kunjungi Situs Perusahaan
               </a>
               <div className="job-external-notice">
                 <Icon name="alert" />
@@ -389,7 +305,7 @@ export default function JobDetailPage() {
               aria-pressed={Boolean(entry)}
             >
               <Icon name="saved" />
-              {busy === "save" ? "Memproses..." : entry ? "Tersimpan di My Jobs" : "Simpan"}
+              {busy === "save" ? "Memproses..." : entry ? "Tersimpan di Lowongan Saya" : "Simpan"}
             </button>
             <button
               type="button"
@@ -437,7 +353,7 @@ export default function JobDetailPage() {
           {noCv ? (
             <p className="jv-alert" role="alert" style={{ marginTop: 12 }}>
               Kamu belum punya CV yang hasil ekstraksinya sudah dikonfirmasi.{" "}
-              <Link href="/my-cv">Unggah dan konfirmasi CV di My CV</Link> untuk menganalisis
+              <Link href="/my-cv">Unggah dan konfirmasi CV di CV Saya</Link> untuk menganalisis
               kecocokan.
             </p>
           ) : null}
@@ -475,7 +391,7 @@ export default function JobDetailPage() {
               {entry ? (
                 <p className="jv-note">
                   <Link href={skillAnalysisHref(entry.id)}>
-                    Lihat rekomendasi lengkap di Skill Analysis →
+                    Lihat rekomendasi lengkap di Analisa Kemampuan →
                   </Link>
                 </p>
               ) : null}
@@ -486,24 +402,29 @@ export default function JobDetailPage() {
             <section className="job-detail-card">
               <h3>Deskripsi Pekerjaan</h3>
               <p className="job-detail-muted">Penjelasan mengenai posisi pekerjaan.</p>
-              <p className="jv-description">{job.description}</p>
+              <JobDescription text={job.description} />
             </section>
 
             <section className="job-detail-card">
               <h3>Ringkasan Lowongan</h3>
 
               <div className="job-summary-item">
-                <span>Instansi</span>
-                <strong>{job.organization}</strong>
+                <span>Jenis pekerjaan</span>
+                <strong>{employmentTypeLabel(job.employment_type)}</strong>
               </div>
 
               <div className="job-summary-item">
                 <span>Lokasi</span>
-                <strong>{job.location}</strong>
+                <strong>{job.location || "Belum diketahui"}</strong>
               </div>
 
               <div className="job-summary-item">
-                <span>Pendaftaran dibuka</span>
+                <span>Sistem kerja</span>
+                <strong>{job.work_mode || "Belum diketahui"}</strong>
+              </div>
+
+              <div className="job-summary-item">
+                <span>Tanggal dibuka</span>
                 <strong>{formatDate(job.application_opens)}</strong>
               </div>
 
@@ -513,7 +434,7 @@ export default function JobDetailPage() {
               </div>
 
               <div className="job-summary-item">
-                <span>Diverifikasi tim</span>
+                <span>Diverifikasi tim Tempa</span>
                 <strong>{formatDate(job.verified_on)}</strong>
               </div>
             </section>
@@ -531,6 +452,10 @@ export default function JobDetailPage() {
                 ? "Daftar skill diambil dari isi pengumuman lowongan."
                 : "Daftar skill disusun kurator Tempa dari bidang dan unit pada pengumuman."}
             </p>
+
+            <h3 className="job-company-description-title">Tentang Perusahaan</h3>
+            <p className="jv-company-name">{job.organization}</p>
+            {job.unit ? <p className="jv-company-unit">Unit: {job.unit}</p> : null}
           </section>
 
           <div className="job-detail-back">
@@ -565,7 +490,7 @@ export default function JobDetailPage() {
               <form onSubmit={sendReport}>
                 <p>
                   Contoh: tautan sumber mati, tenggat salah, atau isi lowongan berubah.
-                  {entry ? "" : " Lowongan ini akan disimpan ke My Jobs agar laporan bisa dikirim."}
+                  {entry ? "" : " Lowongan ini akan disimpan ke Lowongan Saya agar laporan bisa dikirim."}
                 </p>
                 <textarea
                   value={reason}

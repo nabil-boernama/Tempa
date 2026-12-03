@@ -14,6 +14,19 @@ export function jobTags(job: JobTagFields): string[] {
   return [job.employment_type, job.location, job.work_mode].filter(Boolean);
 }
 
+// Nama jenis pekerjaan dalam Bahasa Indonesia untuk teks ringkasan (tag tetap memakai nilai aslinya).
+const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
+  Internship: "Magang",
+  "Full-time": "Penuh waktu",
+  "Part-time": "Paruh waktu",
+  Freelance: "Freelance",
+  Kontrak: "Kontrak",
+};
+
+export function employmentTypeLabel(type: string) {
+  return EMPLOYMENT_TYPE_LABELS[type as EmploymentType] ?? (type || "Belum diketahui");
+}
+
 // Sama dengan JobListing di backend (backend/app/api/jobs.py).
 export type CuratedJob = {
   id: string;

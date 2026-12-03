@@ -68,6 +68,88 @@
   font-weight: 600;
 }
 
+.my-job-tags .mj-own-tag {
+  background: #eaf0ff;
+  color: #3e5fc8;
+}
+
+/* Modal laporan */
+
+.mj-report-job {
+  margin: 4px 0 0;
+  color: #1d2939;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mj-report form > p {
+  margin: 12px 0 0;
+  color: #475467;
+  font-size: 13px;
+}
+
+.mj-report textarea {
+  display: block;
+  width: 100%;
+  min-height: 110px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  outline-color: #4969d8;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.mj-success {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ecfdf3;
+  color: #027a48;
+  font-size: 13px;
+}
+
+.mj-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.mj-primary,
+.mj-secondary {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mj-primary {
+  border: 0;
+  background: #4969d8;
+  color: #fff;
+}
+
+.mj-primary:hover {
+  background: #3e5fc8;
+}
+
+.mj-secondary {
+  border: 1px solid #d0d5dd;
+  background: #fff;
+  color: #344054;
+}
+
+.mj-primary:disabled,
+.mj-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 @media (max-width: 760px) {
   .my-job-footer {
     align-items: flex-start;

@@ -1,84 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
 import UserJobModal from "@/components/jobs/UserJobModal";
 import {
   deleteMyJob,
   errorText,
   formatDate,
   initialOf,
+  jobTags,
   listMyJobs,
   matchesFromJobs,
+  reportMyJob,
   setMyJobStatus,
   skillAnalysisHref,
   type JobStatus,
   type PersonalJob,
 } from "@/lib/jobs";
-import { logout, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import "./my-jobs.css";
 
-type IconName =
-  | "dashboard"
-  | "profile"
-  | "file"
-  | "briefcase"
-  | "saved"
-  | "chart"
-  | "interview"
-  | "history"
-  | "settings"
-  | "logout"
-  | "search"
-  | "plus"
-  | "calendar"
-  | "building"
-  | "close";
+type IconName = "briefcase" | "saved" | "search" | "plus" | "calendar" | "building";
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const icons: Record<IconName, ReactNode> = {
-    dashboard: <>
-      <rect x="3" y="3" width="7" height="7" />
-      <rect x="14" y="3" width="7" height="7" />
-      <rect x="3" y="14" width="7" height="7" />
-      <rect x="14" y="14" width="7" height="7" />
-    </>,
-    profile: <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21c.6-4 3.4-6 8-6s7.4 2 8 6" />
-    </>,
-    file: <>
-      <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-      <path d="M14 3v6h5M8 13h8M8 17h6" />
-    </>,
     briefcase: <>
       <rect x="3" y="7" width="18" height="14" rx="2" />
       <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
     </>,
-    saved: <>
-      <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
-      <path d="m9 10 2 2 4-4" />
-    </>,
-    chart: <>
-      <path d="M3 3v18h18" />
-      <path d="m7 14 4-4 3 3 6-7M16 6h4v4" />
-    </>,
-    interview: <>
-      <path d="M4 5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 3V5Z" />
-      <path d="M8 10h8M8 14h5" />
-    </>,
-    history: <>
-      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-      <path d="M3 3v5h5M12 7v5l3 2" />
-    </>,
-    settings: <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a8 8 0 0 0-2.5-1.4L14 2h-4l-.4 3.1A8 8 0 0 0 7 6.5l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 3l-2 1.5 2 3.5 2.3-1a8 8 0 0 0 2.5 1.4L10 22h4l.4-3.1a8 8 0 0 0 2.5-1.4l2.3 1 2-3.5Z" />
-    </>,
-    logout: <>
-      <path d="M10 17l5-5-5-5M15 12H3" />
-      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-    </>,
+    saved: <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />,
     search: <>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-4-4" />
@@ -93,9 +44,6 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
     building: <>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M9 21V9h6v12M7 7h.01M17 7h.01M7 11h.01M17 11h.01" />
-    </>,
-    close: <>
-      <path d="m18 6-12 12M6 6l12 12" />
     </>,
   };
 
@@ -116,18 +64,6 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
-  { label: "Interview History", href: "/interview-history", icon: "history" as const },
-];
-
-
 export default function MyJobsPage() {
   const session = useSession();
   const [activeTab, setActiveTab] = useState<JobStatus>("saved");
@@ -139,6 +75,11 @@ export default function MyJobsPage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
   const [modal, setModal] = useState<{ editing?: PersonalJob } | null>(null);
+  const [reporting, setReporting] = useState<PersonalJob | null>(null);
+  const [reason, setReason] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [reportDone, setReportDone] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -174,12 +115,17 @@ export default function MyJobsPage() {
             value.toLowerCase().includes(query),
           ),
       )
-      .sort((a, b) =>
-        sort === "oldest"
+      .sort((a, b) => {
+        if (sort === "match") {
+          // Lowongan yang belum dianalisis ditaruh paling bawah.
+          const diff = (scores.get(b.id) ?? -1) - (scores.get(a.id) ?? -1);
+          if (diff !== 0) return diff;
+        }
+        return sort === "oldest"
           ? a.created_at.localeCompare(b.created_at)
-          : b.created_at.localeCompare(a.created_at),
-      );
-  }, [jobs, activeTab, search, sort]);
+          : b.created_at.localeCompare(a.created_at);
+      });
+  }, [jobs, scores, activeTab, search, sort]);
 
   function replace(updated: PersonalJob) {
     setJobs((current) =>
@@ -202,7 +148,7 @@ export default function MyJobsPage() {
 
   async function remove(job: PersonalJob) {
     if (!session) return;
-    if (!window.confirm(`Hapus "${job.title}" dari My Jobs?`)) return;
+    if (!window.confirm(`Hapus "${job.title}" dari Lowongan Saya?`)) return;
     setPending(job.id);
     setActionError("");
     try {
@@ -215,46 +161,39 @@ export default function MyJobsPage() {
     }
   }
 
+  function openReport(job: PersonalJob) {
+    setReporting(job);
+    setReason("");
+    setReportError("");
+    setReportDone(false);
+  }
+
+  async function sendReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !reporting) return;
+    setReportBusy(true);
+    setReportError("");
+    try {
+      await reportMyJob(session.token, reporting.id, reason.trim());
+      setReportDone(true);
+      setReason("");
+    } catch (error) {
+      setReportError(errorText(error));
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   if (!session) return null;
 
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === "My Jobs" ? "active" : ""}
-              aria-current={item.label === "My Jobs" ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active="/my-jobs" role={session.account.role} />
 
       <section className="dashboard-main my-jobs-main">
         <header className="my-jobs-header">
           <div>
-            <h1>Daftar Lowonganku</h1>
+            <h1>Daftar Lowongan Saya</h1>
             <p>Kelola lowongan pekerjaan yang Anda simpan dan tambahkan.</p>
           </div>
 
@@ -268,10 +207,11 @@ export default function MyJobsPage() {
           </button>
         </header>
 
-        <div className="my-jobs-tabs">
+        <div className="my-jobs-tabs" role="group" aria-label="Status lowongan">
           <button
             type="button"
             className={activeTab === "saved" ? "active" : ""}
+            aria-pressed={activeTab === "saved"}
             onClick={() => setActiveTab("saved")}
           >
             <Icon name="saved" size={24} />
@@ -282,6 +222,7 @@ export default function MyJobsPage() {
           <button
             type="button"
             className={activeTab === "applied" ? "active" : ""}
+            aria-pressed={activeTab === "applied"}
             onClick={() => setActiveTab("applied")}
           >
             <Icon name="briefcase" size={24} />
@@ -296,6 +237,7 @@ export default function MyJobsPage() {
             <input
               type="search"
               placeholder="Cari lowongan berdasarkan posisi, perusahaan, atau lokasi..."
+              aria-label="Cari lowongan"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -306,6 +248,7 @@ export default function MyJobsPage() {
             <select value={sort} onChange={(event) => setSort(event.target.value)}>
               <option value="newest">Urutkan: Terbaru Disimpan</option>
               <option value="oldest">Urutkan: Terlama Disimpan</option>
+              <option value="match">Urutkan: Kecocokan Tertinggi</option>
             </select>
           </label>
         </div>
@@ -334,6 +277,7 @@ export default function MyJobsPage() {
             filteredJobs.map((job) => {
               const score = scores.get(job.id);
               const busy = pending === job.id;
+              const tags = jobTags(job);
               return (
                 <article className="my-job-card" key={job.id}>
                   <div className="my-job-logo">
@@ -347,17 +291,20 @@ export default function MyJobsPage() {
                         <p>{job.organization || "Perusahaan tidak disebutkan"}</p>
                       </div>
                       {score !== undefined ? (
-                        <span className="my-job-match">{score}% Match</span>
+                        <span className="my-job-match">{score}% Cocok</span>
                       ) : null}
                     </div>
 
-                    <div className="my-job-tags">
-                      <span>{job.catalog_id ? "Katalog Tempa" : "Ditambahkan sendiri"}</span>
-                      {job.location ? <span>{job.location}</span> : null}
-                      {job.required_skills.slice(0, 4).map((skill) => (
-                        <span key={skill}>{skill}</span>
-                      ))}
-                    </div>
+                    {tags.length > 0 || !job.catalog_id ? (
+                      <div className="my-job-tags">
+                        {tags.map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                        {!job.catalog_id ? (
+                          <span className="mj-own-tag">Ditambahkan sendiri</span>
+                        ) : null}
+                      </div>
+                    ) : null}
 
                     {job.description ? (
                       <p className="my-job-description mj-clamp">{job.description}</p>
@@ -386,10 +333,13 @@ export default function MyJobsPage() {
                         >
                           Hapus
                         </button>
+                        <button type="button" onClick={() => openReport(job)} disabled={busy}>
+                          Laporkan
+                        </button>
                         <Link href={skillAnalysisHref(job.id, true)}>Analisis kecocokan</Link>
                         {job.catalog_id ? (
                           <Link href={`/job-vacancies/${encodeURIComponent(job.catalog_id)}`}>
-                            View Details <span aria-hidden="true">→</span>
+                            Lihat Detail <span aria-hidden="true">→</span>
                           </Link>
                         ) : (
                           <button
@@ -398,7 +348,7 @@ export default function MyJobsPage() {
                             onClick={() => setModal({ editing: job })}
                             disabled={busy}
                           >
-                            View Details <span aria-hidden="true">→</span>
+                            Lihat &amp; Ubah <span aria-hidden="true">→</span>
                           </button>
                         )}
                       </div>
@@ -415,7 +365,7 @@ export default function MyJobsPage() {
                 {search
                   ? "Coba gunakan kata kunci pencarian yang berbeda."
                   : activeTab === "saved"
-                    ? "Simpan lowongan dari Job Vacancies, atau tambahkan lowongan yang kamu temukan sendiri."
+                    ? "Simpan lowongan dari Lowongan Kerja, atau tambahkan lowongan yang kamu temukan sendiri."
                     : "Lowongan yang kamu tandai sudah dilamar akan muncul di sini."}
               </p>
               {search ? (
@@ -424,7 +374,7 @@ export default function MyJobsPage() {
                 </button>
               ) : activeTab === "saved" ? (
                 <Link href="/job-vacancies" className="mj-empty-link">
-                  Jelajahi Job Vacancies
+                  Jelajahi Lowongan Kerja
                 </Link>
               ) : null}
             </div>
@@ -448,6 +398,65 @@ export default function MyJobsPage() {
             }
           }}
         />
+      )}
+
+      {reporting && (
+        <div className="job-modal-backdrop" onClick={reportBusy ? undefined : () => setReporting(null)}>
+          <section
+            className="job-modal mj-report"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mj-report-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 id="mj-report-title">Laporkan masalah lowongan</h2>
+            <p className="mj-report-job">{reporting.title}</p>
+            {reportDone ? (
+              <>
+                <p className="mj-success">Terima kasih. Laporanmu dikirim ke admin untuk ditinjau.</p>
+                <div className="mj-report-actions">
+                  <button type="button" className="mj-primary" onClick={() => setReporting(null)}>
+                    Tutup
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={sendReport}>
+                <p>Contoh: tautan sumber mati, tenggat salah, atau isi lowongan menyesatkan.</p>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  maxLength={1000}
+                  required
+                  placeholder="Jelaskan masalahnya..."
+                  aria-label="Alasan laporan"
+                />
+                {reportError ? (
+                  <p className="mj-alert" role="alert">
+                    {reportError}
+                  </p>
+                ) : null}
+                <div className="mj-report-actions">
+                  <button
+                    type="button"
+                    className="mj-secondary"
+                    onClick={() => setReporting(null)}
+                    disabled={reportBusy}
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="mj-primary"
+                    disabled={reportBusy || !reason.trim()}
+                  >
+                    {reportBusy ? "Mengirim..." : "Kirim laporan"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
       )}
     </main>
   );
