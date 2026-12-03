@@ -57,7 +57,7 @@ fi
 
 domain="$(grep -E '^DOMAIN=' "$REPO_DIR/deploy/.env" | cut -d= -f2)"
 for _ in $(seq 1 30); do
-  if curl -fsS --max-time 5 "https://$domain/api/health" >/dev/null; then
+  if curl -fsS --max-time 5 "https://$domain/api/health" >/dev/null 2>&1; then
     echo "Deploy ${remote:0:7} sehat."
     docker image prune -f >/dev/null  # disk VM hanya 32 GiB
     exit 0
