@@ -1,201 +1,160 @@
-import Image from "next/image";
-import { LandingNav } from "./LandingNav";
-import "./landing-extra.css";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import { HeroDemo, RotatingType } from "./HeroDemo";
+import { LandingShell } from "./LandingShell";
+import { Faq, StickySteps } from "./HomeExtras";
+import { LoopScene } from "./LoopScene";
+import { SceneInterview } from "./HeroDemo";
+import { AmbientVideo, ArrowLink, Reveal, ScrollWords, Tilt3D } from "./motion";
 
-function Navbar() {
+const z = (depth: number) => ({ "--z": depth }) as CSSProperties;
+
+// Pecahan kaca melayang di sekitar kartu (konsep "Facet Glass" MotionSites, versi terang).
+function GlassShards() {
   return (
-    <header className="navbar">
-      <div className="navbar-container">
-        <a href="#" className="brand" aria-label="Tempa">
-          <Image src="/brand/tempa-logo.png" alt="Tempa" width={113} height={23} priority />
-        </a>
-
-        <LandingNav />
-
-        <div className="nav-actions">
-          <a href="/login" className="login-link">
-            Masuk
-          </a>
-          <a href="/register" className="nav-cta">
-            Mulai
-          </a>
-        </div>
+    <>
+      <span className="ld-shard ld-shard-a ld-layer" style={z(-90)} />
+      <span className="ld-shard ld-shard-b ld-layer" style={z(-140)} />
+      <span className="ld-shard ld-shard-c ld-layer" style={z(110)} />
+      <span className="ld-orb ld-layer" style={z(-200)} />
+      <div className="ld-chip ld-chip-top ld-layer" style={z(120)}>
+        <span className="ld-chip-dot" aria-hidden="true" />
+        <RotatingType phrases={["CV dianalisis AI", "Skill gap ditemukan", "Report card siap"]} />
       </div>
-    </header>
-  );
-}
-
-function CareerOverview() {
-  return (
-    <div className="career-card">
-      <div className="career-heading">
-        <h2>Ringkasan Karir Anda</h2>
-        <p>Pantau kesiapan karir anda.</p>
+      <div className="ld-chip ld-chip-bottom ld-layer" style={z(90)}>
+        <span aria-hidden="true">🎙️</span>
+        Simulasi wawancara 8 soal
       </div>
-
-      <div className="stats-grid">
-        <div className="stat-card">
-          <p className="stat-label">Kelengkapan Profil</p>
-
-          <strong className="stat-value primary">85%</strong>
-
-          <div className="progress-track">
-            <div
-              className="progress-fill primary-fill"
-              style={{ width: "85%" }}
-            />
-          </div>
-
-          <p className="stat-caption">Kekuatan Profil</p>
-        </div>
-
-        <div className="stat-card">
-          <p className="stat-label">Kecocokan Ketrampilan</p>
-
-          <strong className="stat-value success">92%</strong>
-
-          <div className="progress-track">
-            <div
-              className="progress-fill success-fill"
-              style={{ width: "92%" }}
-            />
-          </div>
-
-          <p className="stat-caption">Kesesuaian Pekerjaan</p>
-        </div>
-      </div>
-
-      <div className="recommendations">
-        <p className="recommendation-heading">Rekomendasi Lowongan</p>
-
-        <div className="job-item">
-          <div className="job-information">
-            <strong>Desainer UI/UX</strong>
-            <span>PT Kreatif Digital</span>
-            <span>Yogyakarta | Magang</span>
-          </div>
-
-          <span className="match-badge">85% Cocok</span>
-        </div>
-
-        <div className="job-item">
-          <div className="job-information">
-            <strong>Pengembang Frontend</strong>
-            <span>PT Teknologi Nusantara</span>
-            <span>Remote | Magang</span>
-          </div>
-
-          <span className="match-badge">78% Cocok</span>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
 
 function HeroSection() {
   return (
-    <section className="hero" id="home">
+    <section className="hero ld-hero">
       <div className="hero-content">
         <h1>
-          <span className="hero-title-primary">
-            Temukan potensi Anda.
-          </span>
-
-          <span className="hero-title-secondary">
-            Bangun karier masa depan.
-          </span>
+          <span className="hero-title-primary">Temukan potensi Anda.</span>
+          <span className="hero-title-secondary">Bangun karier masa depan.</span>
         </h1>
 
         <p className="hero-description">
-          TEMPA. membantu Anda siap memasuki dunia kerja lewat analisis
-          keterampilan, rekomendasi pekerjaan sesuai profil, dan latihan
-          wawancara berbasis AI.
+          TEMPA. membantu Anda siap memasuki dunia kerja lewat analisis keterampilan, rekomendasi
+          pekerjaan sesuai profil, dan latihan wawancara berbasis AI.
         </p>
 
         <div className="hero-actions">
-          <a href="/register" className="primary-button">
-            Mulai <span aria-hidden="true">→</span>
-          </a>
-
-          <a href="#features" className="secondary-button">
+          <ArrowLink href="/register">Mulai</ArrowLink>
+          <Link href="/fitur" className="secondary-button">
             Jelajahi Fitur
-          </a>
+          </Link>
         </div>
       </div>
 
-      <CareerOverview />
+      <Tilt3D className="ld-hero-scene">
+        <GlassShards />
+        <div className="ld-layer" style={z(40)}>
+          <HeroDemo />
+        </div>
+      </Tilt3D>
     </section>
   );
 }
 
-// Fitur yang benar-benar ada di aplikasi, urut sesuai alur pemakaian.
-const FEATURES = [
+const VALUES = [
   {
-    step: "01",
-    title: "CV Saya",
-    text: "Unggah CV PDF, AI mengekstrak keterampilan, pengalaman, dan pendidikan untuk kamu periksa.",
+    title: "Berangkat dari datamu sendiri",
+    text: "Analisis memakai CV yang kamu unggah dan lowongan yang kamu pilih, bukan saran umum.",
   },
   {
-    step: "02",
-    title: "Lowongan Kerja",
-    text: "Jelajahi lowongan magang terkurasi atau simpan lowongan sendiri dari teks maupun tautan.",
+    title: "Umpan balik yang bisa ditindaklanjuti",
+    text: "Kamu melihat kemampuan yang belum ada di CV dan penilaian untuk setiap jawaban wawancara.",
   },
   {
-    step: "03",
-    title: "Analisa Kemampuan",
-    text: "Bandingkan CV dengan lowongan untuk melihat skor kecocokan dan kemampuan yang perlu ditingkatkan.",
-  },
-  {
-    step: "04",
-    title: "Simulasi Wawancara",
-    text: "Latihan 8 pertanyaan sesuai lowongan, jawab dengan teks atau suara, lalu dapatkan report card.",
+    title: "Latihan dengan suaramu",
+    text: "Pertanyaan dibacakan dan jawaban bisa diucapkan; teksnya muncul langsung saat kamu bicara.",
   },
 ];
 
-function AboutSection() {
+function ValuesSection() {
   return (
-    <section className="ld-about" id="about">
-      <div>
-        <h2>Tentang Tempa</h2>
-        <p>
-          Tempa adalah platform persiapan karier untuk mahasiswa: dari CV, ke analisis
-          kesenjangan kemampuan terhadap lowongan, sampai gladi wawancara berbasis AI.
-          Semua langkah memakai data dari CV dan lowongan pilihanmu sendiri.
-        </p>
-        <p>
-          Dibangun oleh Kelompok 16 Senior Project Teknologi Informasi, Universitas Gadjah
-          Mada.
-        </p>
+    <section className="ld-values" aria-labelledby="ld-values-title">
+      <Reveal blur className="ld-values-head">
+        <span className="ld-eyebrow">Kenapa Tempa</span>
+        <h2 id="ld-values-title">Persiapan yang terasa nyata, bukan tebakan</h2>
+      </Reveal>
+      <div className="ld-values-grid">
+        {VALUES.map((value, index) => (
+          <Reveal key={value.title} delay={index * 0.12}>
+            <article className="ld-value">
+              <span className="ld-value-index" aria-hidden="true">
+                {index + 1}
+              </span>
+              <h3>{value.title}</h3>
+              <p>{value.text}</p>
+            </article>
+          </Reveal>
+        ))}
       </div>
-      <a href="/register" className="primary-button">
-        Mulai Sekarang <span aria-hidden="true">→</span>
-      </a>
+      <Reveal className="ld-values-more">
+        <ArrowLink href="/fitur" className="secondary-button ld-wide-button">
+          Lihat semua fitur
+        </ArrowLink>
+      </Reveal>
     </section>
   );
 }
 
-function FeaturesIntro() {
+const ROLES = [
+  "Desainer UI/UX",
+  "Pengembang Frontend",
+  "Pengembang Backend",
+  "Analis Data",
+  "Product Manager",
+  "Quality Assurance",
+  "DevOps Engineer",
+  "Digital Marketing",
+];
+
+// Pita berjalan tanpa henti (marquee), berhenti saat disentuh kursor.
+function RoleMarquee() {
+  const items = [...ROLES, ...ROLES];
   return (
-    <section className="features-intro" id="features">
-      <h2>Semua yang Anda Butuhkan untuk Berkembang</h2>
-
-      <h3>Masa Depan Karier Anda Dimulai di Sini</h3>
-
-      <p>
-        Jelajahi berbagai fitur yang dirancang untuk membantu Anda
-        mempersiapkan diri memasuki dunia kerja.
-      </p>
-
-      <div className="ld-features">
-        {FEATURES.map((feature) => (
-          <article className="ld-feature" key={feature.title}>
-            <span className="ld-feature-number" aria-hidden="true">
-              {feature.step}
+    <section className="ld-marquee" aria-label="Contoh posisi yang bisa kamu latih">
+      <p>Latih wawancara untuk posisi seperti</p>
+      <div className="ld-marquee-track">
+        <div className="ld-marquee-row">
+          {items.map((role, index) => (
+            <span key={index} className="ld-marquee-item" aria-hidden={index >= ROLES.length}>
+              {role}
             </span>
-            <h4>{feature.title}</h4>
-            <p>{feature.text}</p>
-          </article>
-        ))}
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Pita video 3D dengan kartu demo di atasnya (komposisi "Quantum Lucid" dari MotionSites,
+// video aslinya digeser ke biru Tempa).
+function PracticeBand() {
+  return (
+    <section className="ld-band" aria-labelledby="ld-band-title">
+      <div className="page-container ld-band-copy">
+        <Reveal blur>
+          <span className="ld-eyebrow">Simulasi Wawancara</span>
+          <h2 id="ld-band-title">Latihan kapan saja, tanpa canggung</h2>
+          <p>
+            Pertanyaan dibacakan, kamu menjawab dengan suara, dan transkrip muncul saat kamu bicara.
+            Setelah 8 soal, report card menunjukkan apa yang sudah baik dan apa yang perlu diasah.
+          </p>
+        </Reveal>
+      </div>
+      <div className="ld-band-media">
+        <AmbientVideo src="/landing/blue-cloth.mp4" poster="/landing/blue-cloth.jpg" />
+        <Reveal className="ld-band-card">
+          <LoopScene duration={8500} scene={<SceneInterview />} />
+        </Reveal>
       </div>
     </section>
   );
@@ -203,16 +162,27 @@ function FeaturesIntro() {
 
 export default function LandingPage() {
   return (
-    <main>
-      <Navbar />
-
+    <LandingShell>
       <div className="page-container">
         <HeroSection />
-
-        <FeaturesIntro />
-
-        <AboutSection />
       </div>
-    </main>
+
+      <RoleMarquee />
+
+      <section className="ld-statement" aria-label="Ringkasan Tempa">
+        <ScrollWords text="Tempa menghubungkan CV, lowongan, dan latihan wawancara dalam satu alur, supaya kamu tahu persis apa yang perlu disiapkan sebelum melamar." />
+      </section>
+
+      <div className="page-container">
+        <StickySteps />
+      </div>
+
+      <PracticeBand />
+
+      <div className="page-container">
+        <ValuesSection />
+        <Faq />
+      </div>
+    </LandingShell>
   );
 }
