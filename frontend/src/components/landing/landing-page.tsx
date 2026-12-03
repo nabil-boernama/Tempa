@@ -1,25 +1,27 @@
+import Image from "next/image";
+
 function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-container">
-        <a href="#" className="brand">
-          TEMPA.
+        <a href="#" className="brand" aria-label="Tempa">
+          <Image src="/brand/tempa-logo.png" alt="Tempa" width={113} height={23} priority />
         </a>
 
-        <nav className="nav-links" aria-label="Main navigation">
+        <nav className="nav-links" aria-label="Navigasi utama">
           <a href="#home" className="active">
-            Home
+            Beranda
           </a>
-          <a href="#features">Features</a>
-          <a href="#about">About</a>
+          <a href="#features">Fitur</a>
+          <a href="#about">Tentang</a>
         </nav>
 
         <div className="nav-actions">
           <a href="/login" className="login-link">
-            Login
+            Masuk
           </a>
           <a href="/register" className="nav-cta">
-            Get Started
+            Mulai
           </a>
         </div>
       </div>
@@ -31,13 +33,13 @@ function CareerOverview() {
   return (
     <div className="career-card">
       <div className="career-heading">
-        <h2>Your Career Overview</h2>
-        <p>Track your career readiness.</p>
+        <h2>Ringkasan Karir Anda</h2>
+        <p>Pantau kesiapan karir anda.</p>
       </div>
 
       <div className="stats-grid">
         <div className="stat-card">
-          <p className="stat-label">Profile Completion</p>
+          <p className="stat-label">Kelengkapan Profil</p>
 
           <strong className="stat-value primary">85%</strong>
 
@@ -48,11 +50,11 @@ function CareerOverview() {
             />
           </div>
 
-          <p className="stat-caption">Profile Strength</p>
+          <p className="stat-caption">Kekuatan Profil</p>
         </div>
 
         <div className="stat-card">
-          <p className="stat-label">Skill Match</p>
+          <p className="stat-label">Kecocokan Ketrampilan</p>
 
           <strong className="stat-value success">92%</strong>
 
@@ -63,31 +65,31 @@ function CareerOverview() {
             />
           </div>
 
-          <p className="stat-caption">Job Compatibility</p>
+          <p className="stat-caption">Kesesuaian Pekerjaan</p>
         </div>
       </div>
 
       <div className="recommendations">
-        <p className="recommendation-heading">Recommended Jobs</p>
+        <p className="recommendation-heading">Rekomendasi Lowongan</p>
 
         <div className="job-item">
           <div className="job-information">
-            <strong>UI/UX Designer</strong>
+            <strong>Desainer UI/UX</strong>
             <span>PT Kreatif Digital</span>
-            <span>Yogyakarta | Internship</span>
+            <span>Yogyakarta | Magang</span>
           </div>
 
-          <span className="match-badge">85% Match</span>
+          <span className="match-badge">85% Cocok</span>
         </div>
 
         <div className="job-item">
           <div className="job-information">
-            <strong>Frontend Developer</strong>
+            <strong>Pengembang Frontend</strong>
             <span>PT Teknologi Nusantara</span>
-            <span>Remote | Internship</span>
+            <span>Remote | Magang</span>
           </div>
 
-          <span className="match-badge">78% Match</span>
+          <span className="match-badge">78% Cocok</span>
         </div>
       </div>
     </div>
@@ -100,27 +102,27 @@ function HeroSection() {
       <div className="hero-content">
         <h1>
           <span className="hero-title-primary">
-            Discover your potential.
+            Temukan potensi Anda.
           </span>
 
           <span className="hero-title-secondary">
-            Build your future career.
+            Bangun karier masa depan.
           </span>
         </h1>
 
         <p className="hero-description">
-          TEMPA. helps you prepare the professional world through skill
-          analysis, personalized job recommendations, and AI-powered
-          interview practice.
+          TEMPA. membantu Anda siap memasuki dunia kerja lewat analisis
+          keterampilan, rekomendasi pekerjaan sesuai profil, dan latihan
+          wawancara berbasis AI.
         </p>
 
         <div className="hero-actions">
           <a href="/register" className="primary-button">
-            Get Started <span aria-hidden="true">→</span>
+            Mulai <span aria-hidden="true">→</span>
           </a>
 
           <a href="#features" className="secondary-button">
-            Explore Features
+            Jelajahi Fitur
           </a>
         </div>
       </div>
@@ -133,12 +135,13 @@ function HeroSection() {
 function FeaturesIntro() {
   return (
     <section className="features-intro" id="features">
-      <h2>Everything You Need to Grow</h2>
+      <h2>Semua yang Anda Butuhkan untuk Berkembang</h2>
 
-      <h3>Your Career Starts Here</h3>
+      <h3>Masa Depan Karier Anda Dimulai di Sini</h3>
 
       <p>
-        Explore the tools designed to help you become career-ready.
+        Jelajahi berbagai fitur yang dirancang untuk membantu Anda
+        mempersiapkan diri memasuki dunia kerja.
       </p>
     </section>
   );

@@ -63,10 +63,14 @@ def test_account_and_profile(client):
     assert client.post("/api/auth/login", json=login).status_code == 200
     assert client.post("/api/auth/login", json={**login, "password": "salah"}).status_code == 401
     assert client.get("/api/profile", headers=headers).status_code == 404
-    assert client.put("/api/profile", headers=headers, json=profile).json() == profile
+    # Respons juga memuat field profil tambahan (default kosong); yang dikirim harus kembali utuh.
+    saved = client.put("/api/profile", headers=headers, json=profile).json()
+    assert saved.items() >= profile.items()
     updated = {**profile, "semester": 7}
-    assert client.put("/api/profile", headers=headers, json=updated).json() == updated
-    assert client.get("/api/profile", headers=headers).json() == updated
+    assert (
+        client.put("/api/profile", headers=headers, json=updated).json().items() >= updated.items()
+    )
+    assert client.get("/api/profile", headers=headers).json().items() >= updated.items()
 
 
 def test_cv_validation_confirmation_ownership_and_matching(client, monkeypatch):

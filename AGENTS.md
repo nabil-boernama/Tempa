@@ -40,8 +40,11 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
 - Produksi diperlakukan read-only kecuali ada persetujuan eksplisit.
 
 ## Status fitur (per 4 Des 2026)
+- UI mengikuti Figma Yuki (label Indonesia). Sidebar bersama `frontend/src/components/app-shell/AppSidebar.tsx`
+  (logo resmi di `frontend/public/brand/`); halaman baru wajib memakainya, jangan menyalin sidebar.
 - Live di `main`/prod: akun email/password + Google dengan nama lengkap, verifikasi email dan lupa
-  password (SMTP Gmail), profil + Edit Profile, Settings, My CV (upload, ekstraksi AI, konfirmasi, hapus),
+  password (SMTP Gmail), Profil Saya + Edit Profil (telepon, tanggal lahir, lokasi, preferensi karier, mode
+  kerja; badge Lengkap/Belum Lengkap per kartu), Pengaturan, My CV (upload, ekstraksi AI, konfirmasi, hapus),
   katalog lowongan + detail, My Jobs (simpan/sudah melamar, lowongan mandiri dari teks/tautan, laporan),
   Skill Analysis (hasil matching terakhir disimpan per lowongan di server), dashboard data asli, sesi
   wawancara 8 pertanyaan + report card + riwayat, panel admin (lowongan, laporan + pelapor, pengguna &
@@ -59,8 +62,7 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
 - Riwayat Wawancara mengikuti Figma 17 (tab Semua/Selesai, cari, urutkan, kartu memakai kelas `my-jobs-*`);
   baris ringkasan kartu menunjukkan perubahan skor dari sesi selesai sebelumnya untuk posisi yang sama (FR-8),
   dan tautannya membuka hasil 16C atau melanjutkan sesi di `/mock-interview?session=<id>`.
-- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
-  tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Figma untuk
-  pilih lowongan wawancara (16); nama perusahaan dan tag lowongan belum tersimpan di sesi wawancara.
+- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, tampilan Figma
+  untuk pilih lowongan wawancara (16) dan lowongan 12–14 (dikerjakan Nabil).
 - Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
   verifikasi/reset membalas 503 (pendaftaran tetap jalan).

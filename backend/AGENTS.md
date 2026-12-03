@@ -28,7 +28,9 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
   untuk 429/5xx karena Azure kadang membalas 500 sesaat), `blob_storage.py` (Azure Blob/Azurite).
 - `app/admin_cli.py`: `uv run python -m app.admin_cli set-role <email> <user|admin|super_admin>` — cara
   menunjuk super admin pertama (tercatat di audit log sebagai pelaku `cli`).
-- `migrations/versions/` Alembic, nomor berurutan (`0008_personal_job_last_match` terbaru).
+- `migrations/versions/` Alembic, nomor berurutan (`0009_profile_contact_preferences` terbaru: telepon, tanggal lahir, lokasi, preferensi karier
+  `job_type`/`industry`/`preferred_location`/`work_modes` di `profiles`). Nomor berikutnya `0010` (dipakai Nabil
+  untuk field lowongan); koordinasikan sebelum menambah migrasi.
 - Email akun memakai `SMTP_HOST/PORT/USERNAME/PASSWORD/SENDER` (STARTTLS, kecuali port 465) dan
   `ACCOUNT_LINK_BASE_URL`; tanpa SMTP endpoint request membalas 503. Uji lokal: Mailpit dengan sertifikat
   self-signed + `SSL_CERT_FILE` berisi bundle CA yang ditambah sertifikat itu.
