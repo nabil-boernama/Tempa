@@ -1,13 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ApiError } from "@/lib/api";
 import {
   CV_LIMITS,
@@ -23,103 +16,9 @@ import {
   type CVSummary,
   type UploadPhase,
 } from "@/lib/cv";
-import { logout, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import "./cv.css";
-
-type SidebarIconName =
-  | "dashboard"
-  | "profile"
-  | "file"
-  | "briefcase"
-  | "saved"
-  | "chart"
-  | "interview"
-  | "history"
-  | "settings"
-  | "logout";
-
-function SidebarIcon({ name }: { name: SidebarIconName }) {
-  const icons: Record<SidebarIconName, React.ReactNode> = {
-    dashboard: (
-      <>
-        <rect x="3" y="3" width="7" height="7" />
-        <rect x="14" y="3" width="7" height="7" />
-        <rect x="3" y="14" width="7" height="7" />
-        <rect x="14" y="14" width="7" height="7" />
-      </>
-    ),
-    profile: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21c.6-4 3.4-6 8-6s7.4 2 8 6" />
-      </>
-    ),
-    file: (
-      <>
-        <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-        <path d="M14 3v6h5M8 13h8M8 17h6" />
-      </>
-    ),
-    briefcase: (
-      <>
-        <rect x="3" y="7" width="18" height="14" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
-      </>
-    ),
-    saved: (
-      <>
-        <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
-        <path d="m9 10 2 2 4-4" />
-      </>
-    ),
-    chart: (
-      <>
-        <path d="M3 3v18h18" />
-        <path d="m7 14 4-4 3 3 6-7M16 6h4v4" />
-      </>
-    ),
-    interview: (
-      <>
-        <path d="M4 5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 3V5Z" />
-        <path d="M8 10h8M8 14h5" />
-      </>
-    ),
-    history: (
-      <>
-        <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-        <path d="M3 3v5h5M12 7v5l3 2" />
-      </>
-    ),
-    settings: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a8 8 0 0 0-2.5-1.4L14 2h-4l-.4 3.1A8 8 0 0 0 7 6.5l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 3l-2 1.5 2 3.5 2.3-1a8 8 0 0 0 2.5 1.4L10 22h4l.4-3.1a8 8 0 0 0 2.5-1.4l2.3 1 2-3.5Z" />
-      </>
-    ),
-    logout: (
-      <>
-        <path d="M10 17l5-5-5-5M15 12H3" />
-        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-      </>
-    ),
-  };
-
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {icons[name]}
-    </svg>
-  );
-}
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
 
 function Icon({ name }: { name: string }) {
   const common = {
@@ -173,17 +72,6 @@ function Icon({ name }: { name: string }) {
   }
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" },
-  { label: "My Profile", href: "/my-profile", icon: "profile" },
-  { label: "My CV", href: "/my-cv", icon: "file" },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" },
-  { label: "Interview History", href: "/interview-history", icon: "history" },
-];
-
 type Notice = { text: string; tone: "success" | "error" };
 
 type EntryKey = "experience" | "education";
@@ -215,8 +103,7 @@ function cleanDraft(draft: CVData): CVData {
       seen.add(key);
       return true;
     });
-  const entries = (items: string[]) =>
-    items.map((item) => item.trim()).filter(Boolean);
+  const entries = (items: string[]) => items.map((item) => item.trim()).filter(Boolean);
   return {
     skills,
     experience: entries(draft.experience),
@@ -260,11 +147,7 @@ function EntryEditor({
             rows={2}
             aria-label={`${label} ${index + 1}`}
             onChange={(event) =>
-              onChange(
-                items.map((current, i) =>
-                  i === index ? event.target.value : current,
-                ),
-              )
+              onChange(items.map((current, i) => (i === index ? event.target.value : current)))
             }
           />
           <button
@@ -278,11 +161,7 @@ function EntryEditor({
         </div>
       ))}
       {items.length < CV_LIMITS.maxEntries && (
-        <button
-          type="button"
-          className="cv-entry-add"
-          onClick={() => onChange([...items, ""])}
-        >
+        <button type="button" className="cv-entry-add" onClick={() => onChange([...items, ""])}>
           + Tambah {label.toLowerCase()}
         </button>
       )}
@@ -541,52 +420,21 @@ export default function MyCVPage() {
 
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === "My CV" ? "active" : ""}
-              aria-current={item.label === "My CV" ? "page" : undefined}
-            >
-              <SidebarIcon name={item.icon as SidebarIconName} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <SidebarIcon name="settings" />
-            <span>Settings</span>
-          </Link>
-
-          <Link href="/login" onClick={logout}>
-            <SidebarIcon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active="/my-cv" role={session?.account.role} />
 
       <section className="dashboard-main my-cv-main">
         <header className="my-cv-header">
-          <h1>My CV</h1>
-          <p>Upload and manage your resume to improve your career readiness.</p>
+          <h1>CV Saya</h1>
+          <p>Unggah dan kelola CV-mu untuk meningkatkan kesiapan karier.</p>
         </header>
 
         {/* RESUME CARD */}
         <section className="my-cv-card">
           <div className="my-cv-card-heading">
-            <h2>Your Resume</h2>
+            <h2>CV Kamu</h2>
             {active && (
               <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
-                {active.confirmed ? "Confirmed" : "Perlu dicek"}
+                {active.confirmed ? "Terkonfirmasi" : "Perlu dicek"}
               </span>
             )}
           </div>
@@ -615,8 +463,8 @@ export default function MyCVPage() {
                   <button
                     type="button"
                     onClick={() => handleFile("preview")}
-                    aria-label="Preview CV"
-                    title="Preview"
+                    aria-label="Lihat CV"
+                    title="Lihat"
                     className="my-cv-icon-button"
                     disabled={fileBusy || uploading}
                   >
@@ -626,8 +474,8 @@ export default function MyCVPage() {
                   <button
                     type="button"
                     onClick={() => handleFile("download")}
-                    aria-label="Download CV"
-                    title="Download"
+                    aria-label="Unduh CV"
+                    title="Unduh"
                     className="my-cv-icon-button"
                     disabled={fileBusy || uploading}
                   >
@@ -637,8 +485,8 @@ export default function MyCVPage() {
                   <button
                     type="button"
                     onClick={handleDelete}
-                    aria-label="Delete CV"
-                    title="Delete"
+                    aria-label="Hapus CV"
+                    title="Hapus"
                     className="my-cv-icon-button delete"
                     disabled={fileBusy || uploading || saving}
                   >
@@ -656,7 +504,7 @@ export default function MyCVPage() {
                   onClick={() => inputRef.current?.click()}
                   disabled={saving}
                 >
-                  Update CV
+                  Perbarui CV
                 </button>
               )}
               <p className="cv-hint">PDF berteks, maksimal 5 MB dan 10 halaman.</p>
@@ -672,15 +520,15 @@ export default function MyCVPage() {
               <Icon name="upload" />
               <h3>Belum ada CV</h3>
               <p>
-                Unggah CV dalam format PDF (maksimal 5 MB, 10 halaman). AI akan
-                mengekstrak skill, pengalaman, dan pendidikanmu.
+                Unggah CV dalam format PDF (maksimal 5 MB, 10 halaman). AI akan mengekstrak skill,
+                pengalaman, dan pendidikanmu.
               </p>
               <button
                 type="button"
                 className="my-cv-primary-button"
                 onClick={() => inputRef.current?.click()}
               >
-                Upload CV
+                Unggah CV
               </button>
             </div>
           )}
@@ -698,7 +546,7 @@ export default function MyCVPage() {
         {cvs && cvs.length > 1 && (
           <section className="my-cv-card">
             <div className="my-cv-card-heading">
-              <h2>CV History</h2>
+              <h2>Riwayat CV</h2>
               <span className="cv-count">{cvs.length} CV</span>
             </div>
             <ul className="cv-history">
@@ -730,16 +578,16 @@ export default function MyCVPage() {
         {active && shown && (
           <section className="my-cv-card my-cv-extracted">
             <div className="my-cv-card-heading">
-              <h2>Extracted Information</h2>
+              <h2>Informasi Hasil Ekstraksi</h2>
               <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
-                {active.confirmed ? "Confirmed" : "AI Extracted"}
+                {active.confirmed ? "Terkonfirmasi" : "Diekstrak AI"}
               </span>
             </div>
 
             {!active.confirmed && !isEditing && (
               <p className="cv-review-hint">
-                Ini hasil ekstraksi AI. Periksa dan perbaiki bila perlu, lalu
-                konfirmasi agar CV bisa dipakai untuk matching lowongan.
+                Ini hasil ekstraksi AI. Periksa dan perbaiki bila perlu, lalu konfirmasi agar CV
+                bisa dipakai untuk matching lowongan.
               </p>
             )}
 
@@ -750,7 +598,7 @@ export default function MyCVPage() {
             ) : (
               <>
                 <div className="my-cv-section">
-                  <h3>Skills</h3>
+                  <h3>Keterampilan</h3>
 
                   {isEditing ? (
                     <div className="my-cv-skill-editor">
@@ -807,7 +655,7 @@ export default function MyCVPage() {
                 </div>
 
                 <div className="my-cv-section">
-                  <h3>Experience</h3>
+                  <h3>Pengalaman</h3>
                   {isEditing ? (
                     <EntryEditor
                       label="Pengalaman"
@@ -823,7 +671,7 @@ export default function MyCVPage() {
                 </div>
 
                 <div className="my-cv-section my-cv-education">
-                  <h3>Education</h3>
+                  <h3>Pendidikan</h3>
                   {isEditing ? (
                     <EntryEditor
                       label="Pendidikan"
@@ -867,7 +715,7 @@ export default function MyCVPage() {
                 }
               }}
             >
-              {isEditing ? "Cancel Editing" : "Edit Information"}
+              {isEditing ? "Batal Edit" : "Edit Informasi"}
             </button>
 
             {(isEditing || !active.confirmed) && (
@@ -877,11 +725,7 @@ export default function MyCVPage() {
                 disabled={saving || uploading}
                 onClick={() => confirmExtraction(isEditing ? draft : active.extracted)}
               >
-                {saving
-                  ? "Menyimpan…"
-                  : isEditing
-                    ? "Save Changes"
-                    : "Confirm Information"}
+                {saving ? "Menyimpan…" : isEditing ? "Simpan Perubahan" : "Konfirmasi Informasi"}
               </button>
             )}
           </div>

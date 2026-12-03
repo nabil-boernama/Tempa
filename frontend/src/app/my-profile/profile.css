@@ -1,0 +1,381 @@
+/* Profil Saya dan Edit Profil sesuai Figma Yuki (prefix pf-). */
+
+.pf-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pf-heading h1 {
+  margin: 0;
+  color: #101828;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.pf-heading p {
+  margin: 6px 0 0;
+  color: #344054;
+  font-size: 14px;
+}
+
+.pf-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pf-overview,
+.pf-card {
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+}
+
+.pf-overview {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+}
+
+.pf-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #eef2ff;
+  color: #4969d8;
+}
+
+.pf-overview-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pf-overview-text h2 {
+  margin: 0;
+  color: #101828;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.pf-overview-text p {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pf-status {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pf-status.complete {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.pf-status.incomplete {
+  background: #fef0c7;
+  color: #b54708;
+}
+
+.pf-primary,
+.pf-secondary,
+.pf-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.pf-primary {
+  background: #4969d8;
+  color: #fff;
+}
+
+.pf-primary:hover {
+  background: #3e5fc8;
+}
+
+.pf-danger {
+  background: #f04438;
+  color: #fff;
+}
+
+.pf-danger:hover {
+  background: #d92d20;
+}
+
+.pf-primary:disabled,
+.pf-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pf-primary:focus-visible,
+.pf-danger:focus-visible {
+  outline: 3px solid #b6c5f5;
+  outline-offset: 2px;
+}
+
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.pf-card {
+  padding: 20px 20px 22px;
+}
+
+.pf-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pf-card-head h2 {
+  margin: 0;
+  color: #101828;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pf-card-head p {
+  margin: 4px 0 0;
+  color: #344054;
+  font-size: 12px;
+}
+
+.pf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.pf-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.pf-row dt {
+  color: #98a2b3;
+}
+
+.pf-row dd {
+  margin: 0;
+  color: #101828;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.pf-row dd.pf-empty {
+  color: #98a2b3;
+  font-weight: 400;
+}
+
+.pf-note {
+  color: #667085;
+  font-size: 14px;
+}
+
+.pf-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fef3f2;
+  color: #d92d20;
+  font-size: 14px;
+}
+
+/* Edit Profil */
+.pf-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.pf-form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pf-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.pf-form-card h2 {
+  margin: 0;
+  color: #101828;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.pf-field label,
+.pf-field legend {
+  padding: 0;
+  color: #101828;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pf-field input,
+.pf-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #101828;
+  font: inherit;
+  font-size: 13px;
+}
+
+.pf-field input::placeholder {
+  color: #98a2b3;
+}
+
+.pf-field input[readonly] {
+  background: #f9fafb;
+  color: #667085;
+}
+
+.pf-field input:focus-visible,
+.pf-field select:focus-visible {
+  border-color: #4969d8;
+  outline: 3px solid #e0e7ff;
+}
+
+.pf-field input[aria-invalid="true"] {
+  border-color: #d92d20;
+}
+
+.pf-field-error,
+.pf-field-hint {
+  font-size: 12px;
+}
+
+.pf-field-error {
+  color: #d92d20;
+}
+
+.pf-field-hint {
+  color: #667085;
+}
+
+fieldset.pf-field {
+  margin: 0;
+  border: 0;
+}
+
+.pf-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pf-mode {
+  padding: 4px 18px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #f2f4f7;
+  color: #475467;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pf-mode[aria-pressed="true"].office,
+.pf-mode[aria-pressed="true"].hybrid {
+  background: #ecfdf3;
+  color: #067647;
+  border-color: #abefc6;
+}
+
+.pf-mode[aria-pressed="true"].remote {
+  background: #fef0c7;
+  color: #b54708;
+  border-color: #fedf89;
+}
+
+.pf-mode:focus-visible {
+  outline: 3px solid #b6c5f5;
+  outline-offset: 2px;
+}
+
+.pf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 1080px) {
+  .pf-grid,
+  .pf-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .pf-overview {
+    flex-wrap: wrap;
+  }
+
+  .pf-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pf-row dd {
+    text-align: left;
+  }
+}
