@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { clearToken } from "@/lib/auth";
+import { logout } from "@/lib/session";
 
 type IconName =
-  | "dashboard" | "profile" | "file" | "briefcase"
-  | "chart" | "interview" | "history" | "settings"
-  | "logout" | "building" | "external" | "alert";
+  | "dashboard"
+  | "profile"
+  | "file"
+  | "briefcase"
+  | "saved"
+  | "chart"
+  | "interview"
+  | "history"
+  | "settings"
+  | "logout"
+  | "building"
+  | "external"
+  | "alert";
 
 function Icon({ name }: { name: IconName }) {
   const icons: Record<IconName, ReactNode> = {
@@ -29,6 +39,10 @@ function Icon({ name }: { name: IconName }) {
     briefcase: <>
       <rect x="3" y="7" width="18" height="14" rx="2" />
       <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
+    </>,
+    saved: <>
+      <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
+      <path d="m9 10 2 2 4-4" />
     </>,
     chart: <>
       <path d="M3 3v18h18" />
@@ -86,6 +100,7 @@ const navigation = [
   { label: "My Profile", href: "/my-profile", icon: "profile" as const },
   { label: "My CV", href: "/my-cv", icon: "file" as const },
   { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
+  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
   { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
   { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
@@ -226,7 +241,7 @@ export default function JobDetailPage() {
             <Icon name="settings" />
             <span>Settings</span>
           </Link>
-          <Link href="/login" onClick={clearToken}>
+          <Link href="/login" onClick={logout}>
             <Icon name="logout" />
             <span>Logout</span>
           </Link>
