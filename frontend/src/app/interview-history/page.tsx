@@ -1,78 +1,52 @@
 "use client";
 
+// Riwayat Wawancara (Figma 17). Memakai pola tab, cari, urutkan, dan kartu yang sama dengan
+// Daftar Lowonganku (kelas my-jobs-* di globals.css).
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   errorText,
-  fetchSession,
   fetchSessions,
-  formatWib,
+  formatDateWib,
   isComplete,
-  type SessionDetails,
   type SessionSummary,
 } from "@/lib/interview";
 import { useSession } from "@/lib/session";
-import {
-  AnswerReview,
-  InterviewShell,
-  ReportCardView,
-  ScoreBadge,
-} from "../mock-interview/_ui/InterviewUI";
+import { Icon, InterviewShell } from "../mock-interview/_ui/InterviewUI";
 
-type Progress = { title: string; scores: number[] };
+type Tab = "all" | "completed";
+type Sort = "newest" | "oldest" | "score";
 
-// FR-8: perkembangan skor antar sesi yang selesai untuk posisi yang sama, urut waktu.
-function progressByPosition(sessions: SessionSummary[]): Progress[] {
-  const groups = new Map<string, Progress>();
-  for (const item of [...sessions].reverse()) {
-    if (item.overall_score === null) continue;
-    const key = item.job_title.trim().toLocaleLowerCase("id-ID");
-    const group = groups.get(key) ?? { title: item.job_title, scores: [] };
-    group.scores.push(item.overall_score);
-    groups.set(key, group);
-  }
-  return [...groups.values()].filter((group) => group.scores.length > 1);
+function positionKey(title: string): string {
+  return title.trim().toLocaleLowerCase("id-ID");
 }
 
-function SessionDetailView({
-  detail,
-  onBack,
-}: {
-  detail: SessionDetails;
-  onBack: () => void;
-}) {
-  return (
-    <div className="iv-stack">
-      <div className="iv-session-head">
-        <div>
-          <button type="button" className="iv-link-button" onClick={onBack}>
-            ← Kembali ke riwayat
-          </button>
-          <h2>{detail.job_title}</h2>
-          <span className="iv-muted">{formatWib(detail.created_at)}</span>
-        </div>
-        {!isComplete(detail) && (
-          <Link href={`/mock-interview?session=${detail.id}`} className="iv-primary">
-            Lanjutkan sesi
-          </Link>
-        )}
-      </div>
-
-      {detail.report_card ? (
-        <ReportCardView report={detail.report_card} answers={detail.answers} />
-      ) : (
-        <p className="iv-note">
-          Sesi ini belum selesai ({detail.answered}/{detail.total_questions} dijawab). Report
-          card muncul setelah 8 pertanyaan terjawab.
-        </p>
-      )}
-      {detail.answers.length > 0 ? (
-        <AnswerReview answers={detail.answers} />
-      ) : (
-        <p className="iv-muted">Belum ada pertanyaan yang dijawab.</p>
-      )}
-    </div>
-  );
+// FR-8: bandingkan tiap sesi selesai dengan sesi selesai sebelumnya untuk posisi yang sama.
+function progressNotes(sessions: SessionSummary[]): Map<string, string> {
+  const notes = new Map<string, string>();
+  const previous = new Map<string, number>();
+  const oldestFirst = [...sessions].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  for (const item of oldestFirst) {
+    if (item.overall_score === null) {
+      notes.set(item.id, "Sesi belum selesai. Lanjutkan untuk melihat report card.");
+      continue;
+    }
+    const key = positionKey(item.job_title);
+    const before = previous.get(key);
+    const score = item.overall_score;
+    if (before === undefined) {
+      notes.set(item.id, "Sesi selesai pertama untuk posisi ini.");
+    } else if (score > before) {
+      notes.set(item.id, `Skor naik ${score - before} poin dari sesi sebelumnya (${before} → ${score}).`);
+    } else if (score < before) {
+      notes.set(item.id, `Skor turun ${before - score} poin dari sesi sebelumnya (${before} → ${score}).`);
+    } else {
+      notes.set(item.id, `Skor sama dengan sesi sebelumnya untuk posisi ini (${score}).`);
+    }
+    previous.set(key, score);
+  }
+  return notes;
 }
 
 export default function InterviewHistoryPage() {
@@ -80,121 +54,175 @@ export default function InterviewHistoryPage() {
   const token = auth?.token ?? null;
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
   const [error, setError] = useState("");
-  const [detail, setDetail] = useState<SessionDetails | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [tab, setTab] = useState<Tab>("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<Sort>("newest");
 
   useEffect(() => {
     if (!token) return;
     let active = true;
     fetchSessions(token)
-      .then((list) => active && setSessions(list))
+      .then((list) => {
+        if (!active) return;
+        setSessions(list);
+        setError("");
+      })
       .catch((err) => active && setError(errorText(err, "Riwayat gagal dimuat.")));
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, reload]);
 
-  async function open(id: string) {
-    if (!token) return;
-    setOpening(id);
-    setError("");
-    try {
-      setDetail(await fetchSession(token, id));
-      window.scrollTo({ top: 0 });
-    } catch (err) {
-      setError(errorText(err, "Sesi gagal dimuat."));
-    } finally {
-      setOpening(null);
-    }
-  }
+  const notes = useMemo(() => progressNotes(sessions ?? []), [sessions]);
+  const completedCount = sessions?.filter(isComplete).length ?? 0;
+
+  const visible = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase("id-ID");
+    return (sessions ?? [])
+      .filter((item) => tab === "all" || isComplete(item))
+      .filter((item) => !query || item.job_title.toLocaleLowerCase("id-ID").includes(query))
+      .sort((a, b) => {
+        if (sort === "score") return (b.overall_score ?? -1) - (a.overall_score ?? -1);
+        const order = a.created_at.localeCompare(b.created_at);
+        return sort === "oldest" ? order : -order;
+      });
+  }, [sessions, tab, search, sort]);
 
   if (!auth) return null;
-
-  const progress = sessions ? progressByPosition(sessions) : [];
 
   return (
     <InterviewShell
       active="Interview History"
-      title="Interview History"
-      subtitle="Tinjau sesi gladi sebelumnya dan pantau perkembangan skormu."
+      title="Riwayat Wawancara"
+      subtitle="Lihat riwayat latihan wawancara dan hasil evaluasimu."
+      actions={
+        <Link href="/mock-interview" className="my-jobs-add-button">
+          <Icon name="plus" size={24} />
+          Wawancara Baru
+        </Link>
+      }
     >
-      {error && (
-        <p className="iv-error" role="alert">
-          {error}
-        </p>
-      )}
+      <div className="my-jobs-tabs">
+        <button
+          type="button"
+          className={tab === "all" ? "active" : ""}
+          onClick={() => setTab("all")}
+          aria-pressed={tab === "all"}
+        >
+          <Icon name="saved" size={24} />
+          <span>Semua Sesi</span>
+          <span className="my-jobs-count">{sessions?.length ?? 0}</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "completed" ? "active" : ""}
+          onClick={() => setTab("completed")}
+          aria-pressed={tab === "completed"}
+        >
+          <Icon name="briefcase" size={24} />
+          <span>Selesai</span>
+          <span className="my-jobs-count">{completedCount}</span>
+        </button>
+      </div>
 
-      {detail ? (
-        <SessionDetailView detail={detail} onBack={() => setDetail(null)} />
-      ) : sessions === null ? (
-        !error && <p className="iv-muted">Memuat riwayat…</p>
-      ) : sessions.length === 0 ? (
-        <article className="iv-card iv-empty">
-          <h2>Belum ada sesi gladi</h2>
-          <p className="iv-muted">Mulai sesi pertamamu untuk melihat report card di sini.</p>
-          <Link href="/mock-interview" className="iv-primary">
-            Mulai Mock Interview
-          </Link>
-        </article>
-      ) : (
-        <div className="iv-stack">
-          {progress.length > 0 && (
-            <article className="iv-card">
-              <h2>Perkembangan Skor</h2>
-              <ul className="iv-progress-list">
-                {progress.map((group) => (
-                  <li key={group.title}>
-                    <strong>{group.title}</strong>
-                    <span>
-                      {group.scores.join(" → ")}
-                      {(() => {
-                        const delta = group.scores.at(-1)! - group.scores[0];
-                        return (
-                          <em className={delta >= 0 ? "up" : "down"}>
-                            {delta >= 0 ? `+${delta}` : delta}
-                          </em>
-                        );
-                      })()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          )}
+      <div className="my-jobs-toolbar">
+        <label className="my-jobs-search">
+          <Icon name="search" size={24} />
+          <input
+            type="search"
+            placeholder="Cari berdasarkan posisi..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label className="my-jobs-sort">
+          <span className="iv-sr-only">Urutkan sesi</span>
+          <select value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
+            <option value="newest">Urutkan: Terbaru</option>
+            <option value="oldest">Urutkan: Terlama</option>
+            <option value="score">Urutkan: Skor Tertinggi</option>
+          </select>
+        </label>
+      </div>
 
-          <ul className="iv-history">
-            {sessions.map((item) => (
-              <li key={item.id} className="iv-card iv-history-item">
-                <div className="iv-history-main">
-                  <strong>{item.job_title}</strong>
-                  <span className="iv-muted">
-                    {formatWib(item.created_at)} · {item.answered}/{item.total_questions}{" "}
-                    dijawab
-                  </span>
+      <div className="my-jobs-list">
+        {error ? (
+          <div className="my-jobs-empty">
+            <Icon name="history" size={32} />
+            <h2>Riwayat gagal dimuat</h2>
+            <p>{error}</p>
+            <button type="button" onClick={() => setReload((value) => value + 1)}>
+              Coba lagi
+            </button>
+          </div>
+        ) : sessions === null ? (
+          <div className="my-jobs-empty" aria-busy="true">
+            <p>Memuat riwayat...</p>
+          </div>
+        ) : visible.length > 0 ? (
+          visible.map((item) => {
+            const done = isComplete(item);
+            return (
+              <article className="my-job-card" key={item.id}>
+                <div className="my-job-logo">
+                  <Icon name="interview" size={24} />
                 </div>
-                <span
-                  className={`iv-status ${isComplete(item) ? "iv-status-completed" : "iv-status-in_progress"}`}
-                >
-                  {isComplete(item) ? "Selesai" : "Berlangsung"}
-                </span>
-                {item.overall_score !== null ? (
-                  <ScoreBadge score={item.overall_score} />
-                ) : (
-                  <span className="iv-muted iv-history-score">—</span>
-                )}
-                <button
-                  type="button"
-                  className="iv-secondary"
-                  onClick={() => open(item.id)}
-                  disabled={opening !== null}
-                >
-                  {opening === item.id ? "Membuka…" : "Lihat"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                <div className="my-job-content">
+                  <div className="my-job-heading">
+                    <div>
+                      <h2>{item.job_title}</h2>
+                      <p>Simulasi wawancara · Bahasa Indonesia</p>
+                    </div>
+                    {item.overall_score !== null ? (
+                      <span className="my-job-match">{item.overall_score}/100</span>
+                    ) : (
+                      <span className="my-job-match iv-history-pending">
+                        {item.answered}/{item.total_questions} dijawab
+                      </span>
+                    )}
+                  </div>
+                  <div className="my-job-tags">
+                    <span>{done ? "Selesai" : "Belum selesai"}</span>
+                    <span>{item.total_questions} pertanyaan</span>
+                  </div>
+                  <p className="my-job-description iv-clamp">{notes.get(item.id)}</p>
+                  <div className="my-job-footer">
+                    <span>
+                      <Icon name="calendar" size={19} />
+                      {formatDateWib(item.created_at)}
+                    </span>
+                    <Link href={`/mock-interview?session=${encodeURIComponent(item.id)}`}>
+                      {done ? "Lihat Hasil" : "Lanjutkan Sesi"} <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        ) : (
+          <div className="my-jobs-empty">
+            <Icon name="history" size={32} />
+            <h2>{search ? "Tidak ada sesi ditemukan" : "Belum ada sesi gladi"}</h2>
+            <p>
+              {search
+                ? "Coba gunakan kata kunci pencarian yang berbeda."
+                : tab === "completed"
+                  ? "Sesi yang sudah menjawab 8 pertanyaan akan muncul di sini."
+                  : "Mulai sesi pertamamu untuk melihat hasil evaluasi di sini."}
+            </p>
+            {search ? (
+              <button type="button" onClick={() => setSearch("")}>
+                Hapus pencarian
+              </button>
+            ) : (
+              <Link href="/mock-interview" className="iv-empty-link">
+                Mulai Simulasi Wawancara
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
     </InterviewShell>
   );
 }

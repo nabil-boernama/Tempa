@@ -232,8 +232,23 @@ const wibFormat = new Intl.DateTimeFormat("id-ID", {
 });
 
 // Backend menyimpan waktu dalam UTC; SQLite mengirimnya tanpa zona waktu.
-export function formatWib(iso: string): string {
+function parseUtc(iso: string): Date {
   const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(iso);
-  const date = new Date(hasZone ? iso : `${iso.replace(" ", "T")}Z`);
-  return `${wibFormat.format(date)} WIB`;
+  return new Date(hasZone ? iso : `${iso.replace(" ", "T")}Z`);
+}
+
+export function formatWib(iso: string): string {
+  return `${wibFormat.format(parseUtc(iso))} WIB`;
+}
+
+const wibDateFormat = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** Tanggal saja (WIB), mis. "30 Nov 2026". */
+export function formatDateWib(iso: string): string {
+  return wibDateFormat.format(parseUtc(iso));
 }

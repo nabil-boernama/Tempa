@@ -8,6 +8,41 @@
   margin-bottom: 20px;
 }
 
+/* Judul + tombol di kanan (Figma 17 Riwayat Wawancara). */
+.iv-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+.iv-history-pending {
+  color: var(--primary);
+}
+
+.iv-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.iv-empty-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .iv-heading-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 .iv-heading h1 {
   margin: 0;
   color: var(--heading);

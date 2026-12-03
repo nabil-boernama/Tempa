@@ -56,8 +56,11 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   pertanyaan dibacakan otomatis) dan 16C (hasil); komponennya di `frontend/src/app/mock-interview/_ui/FocusUI.tsx`
   + `interview-focus.css`, aset ikon di `frontend/public/interview/`. "Akhiri sesi" hanya keluar; sesi bisa
   dilanjutkan dari riwayat.
+- Riwayat Wawancara mengikuti Figma 17 (tab Semua/Selesai, cari, urutkan, kartu memakai kelas `my-jobs-*`);
+  baris ringkasan kartu menunjukkan perubahan skor dari sesi selesai sebelumnya untuk posisi yang sama (FR-8),
+  dan tautannya membuka hasil 16C atau melanjutkan sesi di `/mock-interview?session=<id>`.
 - Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
   tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Figma untuk
-  pilih lowongan wawancara (16) dan Interview History (17).
+  pilih lowongan wawancara (16); nama perusahaan dan tag lowongan belum tersimpan di sesi wawancara.
 - Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
   verifikasi/reset membalas 503 (pendaftaran tetap jalan).
