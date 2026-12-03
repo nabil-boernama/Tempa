@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { fetchProfile } from "@/lib/profile";
+import { logout, useSession } from "@/lib/session";
 
 type IconName =
   | "dashboard"
@@ -205,6 +207,22 @@ function JobCard({ job }: { job: (typeof jobs)[number] }) {
 }
 
 export default function DashboardPage() {
+  const session = useSession();
+  const [profileName, setProfileName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    fetchProfile(session.token)
+      .then((profile) => setProfileName(profile?.name ?? null))
+      .catch(() => setProfileName(null));
+  }, [session]);
+
+  // Jangan tampilkan apa pun sebelum sesi dicek, supaya halaman tidak sempat terlihat tanpa login.
+  if (!session) return null;
+
+  const firstName =
+    profileName?.split(" ")[0] || session.account.email.split("@")[0];
+
   return (
     <main className="dashboard-page">
       <aside className="dashboard-sidebar">
@@ -240,7 +258,7 @@ export default function DashboardPage() {
             <span>Settings</span>
           </Link>
 
-          <Link href="/login">
+          <Link href="/login" onClick={logout}>
             <Icon name="logout" />
             <span>Logout</span>
           </Link>
@@ -250,7 +268,7 @@ export default function DashboardPage() {
       <section className="dashboard-main">
         <header className="dashboard-welcome-card">
           <h1>
-            Good morning, Yuki <span>👋🏻</span>
+            Good morning, {firstName} <span>👋🏻</span>
           </h1>
           <p>
             Ready to take the next step in your career journey?
