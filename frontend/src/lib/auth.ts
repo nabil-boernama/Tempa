@@ -3,7 +3,8 @@ import { apiFetch, type ErrorMessages } from "./api";
 const TOKEN_KEY = "tempa.token";
 
 type Token = { access_token: string; token_type: string };
-export type Account = { id: string; email: string };
+export type Role = "user" | "admin" | "super_admin";
+export type Account = { id: string; email: string; role: Role };
 
 // "Remember me" menyimpan token di localStorage; tanpa itu token hilang saat tab ditutup.
 export function saveToken(token: string, remember: boolean) {
