@@ -2,14 +2,21 @@
 
 import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
+import { ApiError } from "@/lib/api";
+import { resetPassword } from "@/lib/auth";
 
-export default function ResetPasswordPage() {
+export function ResetPasswordForm({ token }: { token: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState("");
+  const [message, setMessage] = useState(
+    token ? "" : "Tautan atur ulang kata sandi tidak lengkap. Buka tautan dari email kamu.",
+  );
+  const [messageType, setMessageType] = useState(token ? "" : "error");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const [linkInvalid, setLinkInvalid] = useState(!token);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
@@ -17,20 +24,34 @@ export default function ResetPasswordPage() {
     const confirmPassword = formData.get("confirmPassword") as string;
 
     if (password.length < 8) {
-      setMessage("Password must be at least 8 characters.");
+      setMessage("Kata sandi minimal 8 karakter.");
       setMessageType("error");
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
+      setMessage("Konfirmasi kata sandi tidak cocok.");
       setMessageType("error");
       return;
     }
 
-    setMessage("Your password has been updated. Backend is not connected yet.");
-    setMessageType("success");
+    setSubmitting(true);
+    setMessage("");
+    try {
+      await resetPassword(token, password);
+      setDone(true);
+      setMessage("Kata sandi kamu sudah diubah. Silakan masuk dengan kata sandi baru.");
+      setMessageType("success");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) setLinkInvalid(true);
+      setMessage(error instanceof ApiError ? error.message : "Permintaan gagal. Coba lagi.");
+      setMessageType("error");
+    } finally {
+      setSubmitting(false);
+    }
   }
+
+  const disabled = submitting || done || linkInvalid;
 
   return (
     <main className="reset-page">
@@ -47,7 +68,7 @@ export default function ResetPasswordPage() {
             <p>Create a new password for your account.</p>
           </header>
 
-          <form className="reset-form" onSubmit={handleSubmit}>
+          <form className="reset-form" onSubmit={(event) => void handleSubmit(event)}>
             <div className="reset-field">
               <label htmlFor="password">New Password</label>
 
@@ -120,8 +141,8 @@ export default function ResetPasswordPage() {
               </div>
             </div>
 
-            <button type="submit" className="reset-submit">
-              Reset Password
+            <button type="submit" className="reset-submit" disabled={disabled}>
+              {submitting ? "Saving…" : "Reset Password"}
             </button>
 
             {message && (
@@ -131,8 +152,14 @@ export default function ResetPasswordPage() {
             )}
           </form>
 
+          {linkInvalid && !done && (
+            <Link href="/forgot-password" className="reset-back-link">
+              Request a New Link
+            </Link>
+          )}
+
           <Link href="/login" className="reset-back-link">
-            Back to Sign In
+            {done ? "Continue to Sign In" : "Back to Sign In"}
           </Link>
         </div>
       </section>

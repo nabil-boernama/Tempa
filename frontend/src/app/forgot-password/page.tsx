@@ -2,16 +2,37 @@
 
 import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
+import "@/components/auth-email/auth-email.css";
+import { ApiError } from "@/lib/api";
+import { requestPasswordReset } from "@/lib/auth";
 
 export default function ForgotPasswordPage() {
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState<"success" | "error">("success");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
 
-    setMessage(
-      "Password reset email functionality is not connected yet."
-    );
+    setSubmitting(true);
+    setMessage("");
+    try {
+      await requestPasswordReset(email);
+      // Pesan sengaja sama untuk email terdaftar maupun tidak.
+      setMessage(
+        "Jika email tersebut terdaftar dengan kata sandi, kami sudah mengirim tautan untuk " +
+          "mengatur ulang kata sandi. Periksa kotak masuk dan folder spam. Tautan berlaku 30 menit.",
+      );
+      setMessageType("success");
+    } catch (error) {
+      setMessage(
+        error instanceof ApiError ? error.message : "Permintaan gagal. Coba lagi.",
+      );
+      setMessageType("error");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -34,7 +55,7 @@ export default function ForgotPasswordPage() {
             </p>
           </header>
 
-          <form className="forgot-form" onSubmit={handleSubmit}>
+          <form className="forgot-form" onSubmit={(event) => void handleSubmit(event)}>
             <div className="login-field">
               <label htmlFor="email">Email Address</label>
               <input
@@ -47,12 +68,15 @@ export default function ForgotPasswordPage() {
               />
             </div>
 
-            <button type="submit" className="login-submit">
-              Send Reset Link
+            <button type="submit" className="login-submit" disabled={submitting}>
+              {submitting ? "Sending…" : "Send Reset Link"}
             </button>
 
             {message && (
-              <p className="forgot-message" role="status">
+              <p
+                className={`forgot-message${messageType === "error" ? " auth-message-error" : ""}`}
+                role="status"
+              >
                 {message}
               </p>
             )}
