@@ -9,7 +9,7 @@ import {
   formatDate,
   initialOf,
   listMyJobs,
-  pruneStoredMatches,
+  matchesFromJobs,
   setMyJobStatus,
   skillAnalysisHref,
   type JobStatus,
@@ -148,10 +148,7 @@ export default function MyJobsPage() {
       .then((items) => {
         if (!active) return;
         setJobs(items);
-        const stored = pruneStoredMatches(
-          session.account.id,
-          new Set(items.map((item) => item.id)),
-        );
+        const stored = matchesFromJobs(items);
         setScores(new Map(stored.map((item) => [item.job_id, item.score])));
         setLoadError("");
       })

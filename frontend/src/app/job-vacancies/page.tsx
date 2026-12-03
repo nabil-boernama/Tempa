@@ -12,7 +12,7 @@ import {
   initialOf,
   listJobs,
   listMyJobs,
-  readStoredMatches,
+  matchesFromJobs,
   saveCatalogJob,
   skillAnalysisHref,
   type CuratedJob,
@@ -215,7 +215,7 @@ export default function JobVacanciesPage() {
         const byCatalog = new Map<string, PersonalJob>();
         for (const job of mine) if (job.catalog_id) byCatalog.set(job.catalog_id, job);
         setSaved(byCatalog);
-        const stored = readStoredMatches(session.account.id);
+        const stored = matchesFromJobs(mine);
         setScores(
           new Map(
             stored

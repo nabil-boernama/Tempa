@@ -11,13 +11,12 @@ import {
   latestConfirmedCv,
   listMyJobs,
   matchMyJob,
-  readStoredMatches,
+  matchesFromJobs,
   reportMyJob,
   saveCatalogJob,
   deleteMyJob,
   setMyJobStatus,
   skillAnalysisHref,
-  storeMatch,
   type CuratedJob,
   type JobStatus,
   type MatchResult,
@@ -154,10 +153,7 @@ export default function JobDetailPage() {
         if (!active) return;
         const entry = mine.find((item) => item.catalog_id === job.id) ?? null;
         setData({ job, entry });
-        const stored = entry
-          ? readStoredMatches(session.account.id).find((item) => item.job_id === entry.id)
-          : undefined;
-        setMatch(stored ?? null);
+        setMatch(entry ? (matchesFromJobs([entry])[0] ?? null) : null);
         setLoadError(null);
       })
       .catch((error) => {
@@ -230,15 +226,6 @@ export default function JobDetailPage() {
       const entry = await ensureEntry(data.job);
       const result = await matchMyJob(session.token, entry.id, cv.id);
       setMatch(result);
-      storeMatch(session.account.id, {
-        ...result,
-        job_id: entry.id,
-        catalog_id: data.job.id,
-        title: data.job.title,
-        organization: data.job.organization,
-        cv_id: cv.id,
-        analyzed_at: new Date().toISOString(),
-      });
     } catch (error) {
       setActionError(errorText(error));
     } finally {
