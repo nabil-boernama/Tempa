@@ -22,7 +22,7 @@ export default function RegisterPage() {
       saveToken(await getToken(), true);
       router.push("/dashboard");
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "Pendaftaran gagal. Coba lagi.");
+      setMessage(error instanceof ApiError ? error.message : "Sign-up failed. Please try again.");
       setMessageType("error");
       setSubmitting(false);
     }

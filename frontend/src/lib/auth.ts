@@ -1,4 +1,4 @@
-import { apiFetch } from "./api";
+import { apiFetch, type ErrorMessages } from "./api";
 
 const TOKEN_KEY = "tempa.token";
 
@@ -20,28 +20,51 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-function postJson<T>(path: string, data: unknown) {
-  return apiFetch<T>(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
+function postJson<T>(path: string, data: unknown, messages: ErrorMessages) {
+  return apiFetch<T>(
+    path,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    },
+    messages,
+  );
 }
 
 export async function login(email: string, password: string) {
-  return (await postJson<Token>("/api/auth/login", { email, password })).access_token;
+  return (
+    await postJson<Token>("/api/auth/login", { email, password }, {
+      401: "Incorrect email or password.",
+      422: "Please enter a valid email address.",
+    })
+  ).access_token;
 }
 
 export async function register(email: string, password: string) {
-  return (await postJson<Token>("/api/auth/register", { email, password })).access_token;
+  return (
+    await postJson<Token>("/api/auth/register", { email, password }, {
+      409: "This email is already registered. Sign in instead.",
+      422: "Please enter a valid email address and a password of at least 8 characters.",
+    })
+  ).access_token;
 }
 
 export async function loginWithGoogle(credential: string) {
-  return (await postJson<Token>("/api/auth/google", { credential })).access_token;
+  return (
+    await postJson<Token>("/api/auth/google", { credential }, {
+      401: "Google sign-in failed. Please try again.",
+      403: "Your Google email address is not verified.",
+      409: "This email is already registered with a password. Sign in with your email and password.",
+      503: "Google sign-in is not available right now. Please try again later.",
+    })
+  ).access_token;
 }
 
 export function fetchAccount(token: string) {
-  return apiFetch<Account>("/api/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  return apiFetch<Account>(
+    "/api/auth/me",
+    { headers: { Authorization: `Bearer ${token}` } },
+    { 401: "Your session has expired. Please sign in again." },
+  );
 }

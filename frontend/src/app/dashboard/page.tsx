@@ -26,7 +26,7 @@ export default function DashboardPage() {
           router.replace("/login");
           return;
         }
-        setError(err instanceof ApiError ? err.message : "Gagal memuat akun.");
+        setError(err instanceof ApiError ? err.message : "Couldn't load your account.");
       });
   }, [router]);
 
