@@ -1,5 +1,19 @@
 import { ApiError, apiFetch, type ErrorMessages } from "./api";
 
+// Sama dengan EmploymentType/WorkMode di backend (backend/app/api/jobs.py) dan preferensi profil.
+// String kosong berarti belum diketahui.
+export const EMPLOYMENT_TYPES = ["Internship", "Full-time", "Part-time", "Freelance", "Kontrak"] as const;
+export const JOB_WORK_MODES = ["Office", "Hybrid", "Remote"] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+export type JobWorkMode = (typeof JOB_WORK_MODES)[number];
+
+type JobTagFields = { employment_type: string; location: string; work_mode: string };
+
+/** Tag kartu lowongan sesuai Figma 12/14/16: jenis pekerjaan, lokasi, mode kerja. */
+export function jobTags(job: JobTagFields): string[] {
+  return [job.employment_type, job.location, job.work_mode].filter(Boolean);
+}
+
 // Sama dengan JobListing di backend (backend/app/api/jobs.py).
 export type CuratedJob = {
   id: string;
@@ -14,6 +28,8 @@ export type CuratedJob = {
   application_deadline: string;
   source_url: string;
   verified_on: string;
+  employment_type: EmploymentType;
+  work_mode: JobWorkMode | "";
 };
 
 export type JobStatus = "saved" | "applied";
@@ -26,6 +42,8 @@ export type PersonalJobInput = {
   description: string;
   required_skills: string[];
   source_url: string | null;
+  employment_type: EmploymentType | "";
+  work_mode: JobWorkMode | "";
   status: JobStatus;
 };
 

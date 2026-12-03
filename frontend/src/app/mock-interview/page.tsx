@@ -1,24 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   cleanupTranscript,
   createSession,
   errorText,
   fetchConfirmedCv,
-  fetchJobOptions,
   fetchQuestionAudio,
   fetchSession,
   fetchSessions,
-  formatWib,
   isComplete,
   submitAnswer,
   transcribeRecording,
-  type JobOption,
   type SessionDetails,
-  type SessionSummary,
 } from "@/lib/interview";
+import { listJobs, listMyJobs, type CuratedJob, type PersonalJob } from "@/lib/jobs";
 import { type LiveTranscriber, startLiveTranscription } from "@/lib/liveSpeech";
 import { useSession } from "@/lib/session";
 import {
@@ -31,10 +28,10 @@ import {
   formatClock,
   useElapsed,
 } from "./_ui/FocusUI";
-import { InterviewShell } from "./_ui/InterviewUI";
+import { Icon, InterviewShell } from "./_ui/InterviewUI";
+import { JobPicker, type Prepared } from "./_ui/JobPicker";
 
 const MAX_ANSWER = 5000;
-const MAX_DESCRIPTION = 3500;
 const RECORD_TYPES = ["audio/webm", "audio/ogg", "audio/mp4"];
 // Token Azure Speech berlaku 10 menit; transkrip langsung dihentikan sebelum itu.
 const LIVE_LIMIT_MS = 9 * 60 * 1000;
@@ -48,188 +45,6 @@ function fieldTerms(text: string): string[] {
     ...new Set(words.filter((word) => /[A-Z0-9]/.test(word.slice(1)) || /^[A-Z]/.test(word))),
   ];
 }
-
-function SetupStep({
-  jobs,
-  jobsError,
-  cv,
-  resumable,
-  starting,
-  error,
-  onStart,
-  onResume,
-}: {
-  jobs: JobOption[] | null;
-  jobsError: string;
-  cv: ConfirmedCv | null;
-  resumable: SessionSummary[];
-  starting: boolean;
-  error: string;
-  onStart: (title: string, description: string, cvId: string | null, organization: string) => void;
-  onResume: (id: string) => void;
-}) {
-  const [mode, setMode] = useState<"job" | "custom">("job");
-  const [jobId, setJobId] = useState("");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [useCv, setUseCv] = useState(true);
-  const hasJobs = Boolean(jobs && jobs.length > 0);
-  const effectiveMode = hasJobs ? mode : "custom";
-  const cvId = cv && useCv ? cv.id : null;
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (effectiveMode === "job") {
-      const job = jobs?.find((item) => item.id === jobId);
-      if (job) {
-        const context = `${job.organization}\n${job.description}`.slice(0, MAX_DESCRIPTION);
-        onStart(job.title, context, cvId, job.organization);
-      }
-    } else if (title.trim()) {
-      onStart(title.trim(), description.trim(), cvId, "");
-    }
-  }
-
-  const canSubmit = !starting && (effectiveMode === "job" ? Boolean(jobId) : Boolean(title.trim()));
-
-  return (
-    <div className="iv-setup">
-      <article className="iv-card">
-        <h2>Siapkan Sesi Gladi</h2>
-        <p className="iv-muted">
-          AI menyusun 8 pertanyaan teknis dan situasional berdasarkan posisi, deskripsi lowongan,
-          dan CV yang sudah kamu konfirmasi. Jawab berurutan dengan mengetik atau merekam suara;
-          report card muncul setelah 8 pertanyaan terjawab.
-        </p>
-
-        <form className="iv-form" onSubmit={handleSubmit}>
-          {hasJobs && (
-            <div className="iv-toggle" role="radiogroup" aria-label="Sumber posisi">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={effectiveMode === "job"}
-                className={effectiveMode === "job" ? "active" : ""}
-                onClick={() => setMode("job")}
-              >
-                Pilih lowongan
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={effectiveMode === "custom"}
-                className={effectiveMode === "custom" ? "active" : ""}
-                onClick={() => setMode("custom")}
-              >
-                Ketik posisi
-              </button>
-            </div>
-          )}
-
-          {effectiveMode === "job" ? (
-            <div className="iv-field">
-              <label htmlFor="iv-job">Lowongan kurasi</label>
-              <select id="iv-job" value={jobId} onChange={(event) => setJobId(event.target.value)}>
-                <option value="">Pilih lowongan…</option>
-                {jobs?.map((job) => (
-                  <option key={job.id} value={job.id}>
-                    {job.title} · {job.organization}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <>
-              <div className="iv-field">
-                <label htmlFor="iv-title">Posisi yang dituju</label>
-                <input
-                  id="iv-title"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="Contoh: Backend Engineer Intern"
-                  maxLength={200}
-                />
-              </div>
-              <div className="iv-field">
-                <label htmlFor="iv-description">Deskripsi lowongan (opsional)</label>
-                <textarea
-                  id="iv-description"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Tempel deskripsi atau kualifikasi lowongan agar pertanyaan lebih spesifik."
-                  maxLength={MAX_DESCRIPTION}
-                  rows={4}
-                />
-              </div>
-            </>
-          )}
-
-          {cv ? (
-            <label className="iv-check">
-              <input
-                type="checkbox"
-                checked={useCv}
-                onChange={(event) => setUseCv(event.target.checked)}
-              />
-              Gunakan CV terkonfirmasi ({cv.filename}) sebagai konteks
-            </label>
-          ) : (
-            <p className="iv-muted">
-              Belum ada CV terkonfirmasi. <Link href="/my-cv">Unggah dan konfirmasi CV</Link> agar
-              pertanyaan lebih personal.
-            </p>
-          )}
-
-          {jobs === null && !jobsError && <p className="iv-muted">Memuat daftar lowongan…</p>}
-          {jobsError && <p className="iv-muted">{jobsError} Kamu tetap bisa mengetik posisi.</p>}
-
-          {error && (
-            <p className="iv-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <button type="submit" className="iv-primary" disabled={!canSubmit}>
-            Lanjut ke persiapan
-          </button>
-        </form>
-      </article>
-
-      {resumable.length > 0 && (
-        <article className="iv-card">
-          <h2>Lanjutkan Sesi</h2>
-          <ul className="iv-resume-list">
-            {resumable.map((item) => (
-              <li key={item.id}>
-                <div>
-                  <strong>{item.job_title}</strong>
-                  <span className="iv-muted">
-                    {item.answered}/{item.total_questions} dijawab · {formatWib(item.created_at)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="iv-secondary"
-                  onClick={() => onResume(item.id)}
-                  disabled={starting}
-                >
-                  Lanjutkan
-                </button>
-              </li>
-            ))}
-          </ul>
-        </article>
-      )}
-    </div>
-  );
-}
-
-type Prepared = {
-  title: string;
-  description: string;
-  cvId: string | null;
-  organization: string;
-};
 
 type MicState = "idle" | "asking" | "listening" | "heard" | "denied";
 
@@ -265,10 +80,12 @@ export default function MockInterviewPage() {
   const auth = useSession();
   const token = auth?.token ?? null;
 
-  const [jobs, setJobs] = useState<JobOption[] | null>(null);
-  const [jobsError, setJobsError] = useState("");
+  const [catalog, setCatalog] = useState<CuratedJob[] | null>(null);
+  const [catalogError, setCatalogError] = useState("");
+  const [personal, setPersonal] = useState<PersonalJob[] | null>(null);
+  const [personalError, setPersonalError] = useState("");
   const [cv, setCv] = useState<ConfirmedCv | null>(null);
-  const [resumable, setResumable] = useState<SessionSummary[]>([]);
+  const [unfinished, setUnfinished] = useState(0);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [setupError, setSetupError] = useState("");
@@ -280,8 +97,6 @@ export default function MockInterviewPage() {
   const micStreamRef = useRef<MediaStream | null>(null);
 
   const [session, setSession] = useState<SessionDetails | null>(null);
-  // Nama perusahaan hanya diketahui bila sesi dimulai dari halaman ini (tidak disimpan backend).
-  const [organization, setOrganization] = useState("");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -306,13 +121,12 @@ export default function MockInterviewPage() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    fetchJobOptions()
-      .then((list) => active && setJobs(list))
-      .catch((err) => {
-        if (!active) return;
-        setJobs([]);
-        setJobsError(errorText(err, "Daftar lowongan gagal dimuat."));
-      });
+    listJobs()
+      .then((list) => active && setCatalog(list))
+      .catch((err) => active && setCatalogError(errorText(err, "Daftar lowongan gagal dimuat.")));
+    listMyJobs(token)
+      .then((list) => active && setPersonal(list))
+      .catch((err) => active && setPersonalError(errorText(err, "Lowongan Saya gagal dimuat.")));
     fetchConfirmedCv(token)
       .then((found) => active && setCv(found))
       .catch(() => active && setCv(null));
@@ -325,7 +139,7 @@ export default function MockInterviewPage() {
     ])
       .then(([history, detail]) => {
         if (!active) return;
-        setResumable(history.filter((item) => !isComplete(item)).slice(0, 5));
+        setUnfinished(history.filter((item) => !isComplete(item)).length);
         if (detail) onRequestedSession(detail);
       })
       .catch((err) => active && setSetupError(errorText(err, "Riwayat sesi gagal dimuat.")))
@@ -381,14 +195,9 @@ export default function MockInterviewPage() {
     }
   }
 
-  function choosePosition(
-    title: string,
-    description: string,
-    cvId: string | null,
-    org: string,
-  ) {
+  function choosePosition(choice: Prepared) {
     setSetupError("");
-    setPrepared({ title, description, cvId, organization: org });
+    setPrepared(choice);
     void testMic();
   }
 
@@ -409,12 +218,13 @@ export default function MockInterviewPage() {
         job_title: prepared.title,
         job_description: prepared.description,
         cv_id: prepared.cvId,
+        catalog_id: prepared.catalogId,
+        personal_job_id: prepared.personalJobId,
       });
-      setOrganization(prepared.organization);
       setPrepared(null);
       setMicState("idle");
       openSession(created);
-      setResumable((list) => [created, ...list].slice(0, 5));
+      setUnfinished((count) => count + 1);
     } catch (err) {
       setSetupError(errorText(err, "Sesi gagal dibuat."));
     } finally {
@@ -459,7 +269,6 @@ export default function MockInterviewPage() {
     stopMedia();
     resetTurn();
     setSession(null);
-    setOrganization("");
     window.history.replaceState(null, "", "/mock-interview");
   }
 
@@ -470,31 +279,13 @@ export default function MockInterviewPage() {
     if (ok) leaveSession();
   }
 
-  async function handleResume(id: string) {
-    if (!token) return;
-    setStarting(true);
-    setSetupError("");
-    try {
-      setOrganization("");
-      openSession(await fetchSession(token, id));
-    } catch (err) {
-      setSetupError(errorText(err, "Sesi gagal dimuat."));
-    } finally {
-      setStarting(false);
-    }
-  }
-
   function applyAnswer(updated: SessionDetails, number: number) {
     resetTurn();
     setSession(updated);
     if (!isComplete(updated)) {
       setVoiceMessage(`Jawaban pertanyaan ${number} tersimpan dan sudah dinilai.`);
     }
-    setResumable((list) =>
-      isComplete(updated)
-        ? list.filter((item) => item.id !== updated.id)
-        : list.map((item) => (item.id === updated.id ? updated : item)),
-    );
+    if (isComplete(updated)) setUnfinished((count) => Math.max(0, count - 1));
   }
 
   async function handleSubmit() {
@@ -696,27 +487,35 @@ export default function MockInterviewPage() {
 
   if (!auth) return null;
 
-  // ---------- 16: pilih posisi (belum memakai desain Figma 16) ----------
+  // ---------- 16: pilih lowongan ----------
 
   if (!session && !prepared) {
     return (
       <InterviewShell
         active="Mock Interview"
-        title="Mock Interview"
-        subtitle="Latih wawancara untuk posisi incaranmu dan dapatkan feedback terstruktur."
+        role={auth.account.role}
+        title="Simulasi Wawancara"
+        subtitle="Pilih lowongan dan mulai latihan wawancara dengan 8 pertanyaan."
+        actions={
+          <Link href="/interview-history" className="my-jobs-add-button">
+            <Icon name="history" size={24} />
+            Riwayat Wawancara
+          </Link>
+        }
       >
         {loading ? (
           <p className="iv-muted">Memuat…</p>
         ) : (
-          <SetupStep
-            jobs={jobs}
-            jobsError={jobsError}
+          <JobPicker
+            catalog={catalog}
+            catalogError={catalogError}
+            personal={personal}
+            personalError={personalError}
             cv={cv}
-            resumable={resumable}
+            unfinished={unfinished}
             starting={starting}
             error={setupError}
-            onStart={choosePosition}
-            onResume={handleResume}
+            onChoose={choosePosition}
           />
         )}
       </InterviewShell>
@@ -806,7 +605,7 @@ export default function MockInterviewPage() {
 
   if (isComplete(session) && session.report_card) {
     return (
-      <ResultView session={session} organization={organization} onPracticeAgain={leaveSession} />
+      <ResultView session={session} organization={session.organization} onPracticeAgain={leaveSession} />
     );
   }
 
@@ -829,7 +628,7 @@ export default function MockInterviewPage() {
   return (
     <FocusShell
       title={`Gladi: ${session.job_title}`}
-      subtitle={[organization, "Sesi latihan"].filter(Boolean).join(" · ")}
+      subtitle={[session.organization, "Sesi latihan"].filter(Boolean).join(" · ")}
       actions={
         <>
           {question && (

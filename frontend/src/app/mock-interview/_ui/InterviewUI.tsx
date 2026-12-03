@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { logout } from "@/lib/session";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
+import type { Role } from "@/lib/auth";
 import "../interview.css";
 
 type IconName =
@@ -123,25 +123,16 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
-  { label: "Interview History", href: "/interview-history", icon: "history" as const },
-];
-
 export function InterviewShell({
   active,
   title,
   subtitle,
   actions,
+  role,
   children,
 }: {
   active: "Mock Interview" | "Interview History";
+  role?: Role;
   title: string;
   subtitle: string;
   /** Tombol di kanan judul, mis. "Wawancara Baru" (Figma 17). */
@@ -150,37 +141,7 @@ export function InterviewShell({
 }) {
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === active ? "active" : ""}
-              aria-current={item.label === active ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active={active === "Mock Interview" ? "/mock-interview" : "/interview-history"} role={role} />
 
       <section className="dashboard-main iv-main">
         <header className={actions ? "iv-heading iv-heading-actions" : "iv-heading"}>

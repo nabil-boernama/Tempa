@@ -870,3 +870,67 @@
     animation: none;
   }
 }
+
+/* Figma 16: pilih lowongan */
+.iv-picker-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 0 0 16px;
+}
+
+.iv-picker-notes .iv-muted,
+.iv-picker-notes .iv-check {
+  margin: 0;
+}
+
+.iv-start-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4969d8;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.iv-start-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.iv-start-link:disabled {
+  color: #98a2b3;
+  cursor: progress;
+}
+
+.iv-custom {
+  margin-top: 16px;
+}
+
+.iv-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.iv-custom-head h2 {
+  margin: 0 0 4px;
+}
+
+.iv-custom .iv-form {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .iv-custom-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

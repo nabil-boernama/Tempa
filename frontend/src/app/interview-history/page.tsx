@@ -12,6 +12,7 @@ import {
   isComplete,
   type SessionSummary,
 } from "@/lib/interview";
+import { initialOf, jobTags } from "@/lib/jobs";
 import { useSession } from "@/lib/session";
 import { Icon, InterviewShell } from "../mock-interview/_ui/InterviewUI";
 
@@ -81,7 +82,11 @@ export default function InterviewHistoryPage() {
     const query = search.trim().toLocaleLowerCase("id-ID");
     return (sessions ?? [])
       .filter((item) => tab === "all" || isComplete(item))
-      .filter((item) => !query || item.job_title.toLocaleLowerCase("id-ID").includes(query))
+      .filter(
+        (item) =>
+          !query ||
+          `${item.job_title} ${item.organization}`.toLocaleLowerCase("id-ID").includes(query),
+      )
       .sort((a, b) => {
         if (sort === "score") return (b.overall_score ?? -1) - (a.overall_score ?? -1);
         const order = a.created_at.localeCompare(b.created_at);
@@ -94,6 +99,7 @@ export default function InterviewHistoryPage() {
   return (
     <InterviewShell
       active="Interview History"
+      role={auth.account.role}
       title="Riwayat Wawancara"
       subtitle="Lihat riwayat latihan wawancara dan hasil evaluasimu."
       actions={
@@ -131,7 +137,7 @@ export default function InterviewHistoryPage() {
           <Icon name="search" size={24} />
           <input
             type="search"
-            placeholder="Cari berdasarkan posisi..."
+            placeholder="Cari berdasarkan posisi atau perusahaan..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -166,13 +172,17 @@ export default function InterviewHistoryPage() {
             return (
               <article className="my-job-card" key={item.id}>
                 <div className="my-job-logo">
-                  <Icon name="interview" size={24} />
+                  {item.organization ? (
+                    initialOf(item.organization)
+                  ) : (
+                    <Icon name="interview" size={24} />
+                  )}
                 </div>
                 <div className="my-job-content">
                   <div className="my-job-heading">
                     <div>
                       <h2>{item.job_title}</h2>
-                      <p>Simulasi wawancara · Bahasa Indonesia</p>
+                      <p>{item.organization || "Simulasi wawancara · Bahasa Indonesia"}</p>
                     </div>
                     {item.overall_score !== null ? (
                       <span className="my-job-match">{item.overall_score}/100</span>
@@ -184,6 +194,9 @@ export default function InterviewHistoryPage() {
                   </div>
                   <div className="my-job-tags">
                     <span>{done ? "Selesai" : "Belum selesai"}</span>
+                    {jobTags(item).map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
                     <span>{item.total_questions} pertanyaan</span>
                   </div>
                   <p className="my-job-description iv-clamp">{notes.get(item.id)}</p>
