@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import JSON, DateTime, ForeignKey, LargeBinary, String, Uuid, func
+from sqlalchemy import JSON, DateTime, ForeignKey, LargeBinary, String, Text, Uuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -41,3 +41,20 @@ class CV(Base):
     extracted: Mapped[dict] = mapped_column(JSON)
     confirmed: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CuratedJob(Base):
+    __tablename__ = "curated_jobs"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    organization: Mapped[str] = mapped_column(String(180))
+    unit: Mapped[str] = mapped_column(String(240))
+    location: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text)
+    skill_tags: Mapped[list[str]] = mapped_column(JSON)
+    skill_basis: Mapped[str] = mapped_column(String(16))
+    application_opens: Mapped[date]
+    application_deadline: Mapped[date]
+    source_url: Mapped[str] = mapped_column(Text)
+    verified_on: Mapped[date]
