@@ -89,6 +89,12 @@ class CuratedJob(Base):
     application_deadline: Mapped[date]
     source_url: Mapped[str] = mapped_column(Text)
     verified_on: Mapped[date]
+    # Nilai sama dengan preferensi profil: Internship/Full-time/Part-time/Freelance/Kontrak.
+    employment_type: Mapped[str] = mapped_column(
+        String(20), default="Internship", server_default="Internship"
+    )
+    # Office/Hybrid/Remote, atau kosong bila belum diketahui.
+    work_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")
     # Lowongan nonaktif disembunyikan dari katalog publik tanpa dihapus.
     active: Mapped[bool] = mapped_column(default=True, server_default=true())
 
@@ -125,6 +131,8 @@ class PersonalJob(Base):
     description: Mapped[str] = mapped_column(Text)
     required_skills: Mapped[list[str]] = mapped_column(JSON)
     source_url: Mapped[str | None] = mapped_column(Text)
+    employment_type: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    work_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")
     status: Mapped[str] = mapped_column(String(16))
     # Hasil matching terakhir (MatchResult + cv_id + analyzed_at); dikosongkan bila lowongan diubah.
     last_match: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
@@ -150,6 +158,20 @@ class InterviewSession(Base):
     job_title: Mapped[str] = mapped_column(String(200))
     job_key: Mapped[str] = mapped_column(String(600))
     questions: Mapped[list[str]] = mapped_column(JSON)
+    # Lowongan asal sesi (katalog atau My Jobs) dan salinan datanya saat sesi dibuat, supaya
+    # riwayat tetap lengkap walau lowongan kemudian dihapus.
+    catalog_id: Mapped[str | None] = mapped_column(
+        ForeignKey("curated_jobs.id", ondelete="SET NULL", name="fk_interview_sessions_catalog")
+    )
+    personal_job_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(
+            "personal_jobs.id", ondelete="SET NULL", name="fk_interview_sessions_personal_job"
+        )
+    )
+    organization: Mapped[str] = mapped_column(String(180), default="", server_default="")
+    location: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    employment_type: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    work_mode: Mapped[str] = mapped_column(String(10), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

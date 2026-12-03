@@ -16,6 +16,13 @@ admin_router = APIRouter(prefix="/admin", tags=["administrasi katalog"])
 jakarta_timezone = timezone(timedelta(hours=7), "WIB")
 
 
+# Nilai sama dengan preferensi profil (frontend lib/profile.ts); string kosong = belum diketahui.
+EmploymentType = Literal["Internship", "Full-time", "Part-time", "Freelance", "Kontrak"]
+WorkMode = Literal["Office", "Hybrid", "Remote"]
+EMPLOYMENT_TYPES: tuple[str, ...] = EmploymentType.__args__
+WORK_MODES: tuple[str, ...] = WorkMode.__args__
+
+
 class JobListing(BaseModel):
     id: str
     title: str
@@ -29,6 +36,8 @@ class JobListing(BaseModel):
     application_deadline: date
     source_url: HttpUrl
     verified_on: date
+    employment_type: EmploymentType
+    work_mode: WorkMode | Literal[""]
 
 
 def jakarta_today() -> date:

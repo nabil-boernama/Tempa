@@ -15,7 +15,7 @@ from app.api.interview import AnswerEvaluation, AnswerToEvaluate, evaluate
 from app.api.matching import normalize
 from app.api.speech import QuestionText, synthesize, transcribe
 from app.db import Db
-from app.models import InterviewAnswer, InterviewSession
+from app.models import CuratedJob, InterviewAnswer, InterviewSession, PersonalJob
 from app.services.azure_ai import request_json
 
 router = APIRouter(prefix="/interviews/sessions", tags=["sesi gladi"])
@@ -35,6 +35,9 @@ class SessionInput(BaseModel):
     job_title: str = Field(min_length=1, max_length=200)
     job_description: str = Field(default="", max_length=3500)
     cv_id: UUID | None = None
+    # Lowongan asal sesi (Figma 16): salah satu, atau keduanya kosong untuk posisi bebas.
+    catalog_id: str | None = Field(default=None, max_length=40)
+    personal_job_id: UUID | None = None
 
 
 class Questions(BaseModel):
@@ -115,6 +118,12 @@ class Turn(Question):
 class SessionSummary(BaseModel):
     id: UUID
     job_title: str
+    organization: str = ""
+    location: str = ""
+    employment_type: str = ""
+    work_mode: str = ""
+    catalog_id: str | None = None
+    personal_job_id: UUID | None = None
     created_at: datetime
     answered: int
     total_questions: int = question_count
@@ -162,6 +171,12 @@ def summary(session: InterviewSession, answers: list[InterviewAnswer]) -> Sessio
     return SessionSummary(
         id=session.id,
         job_title=session.job_title,
+        organization=session.organization,
+        location=session.location,
+        employment_type=session.employment_type,
+        work_mode=session.work_mode,
+        catalog_id=session.catalog_id,
+        personal_job_id=session.personal_job_id,
         created_at=session.created_at,
         answered=len(answers),
         overall_score=round(sum(a.evaluation["score"] for a in answers) / question_count)
@@ -208,10 +223,42 @@ def details(session: InterviewSession, answers: list[InterviewAnswer]) -> Sessio
     )
 
 
+def session_origin(db: Db, user_id: UUID, data: SessionInput) -> dict:
+    """Salinan data lowongan asal; lowongan My Jobs harus milik pengguna."""
+    job: CuratedJob | PersonalJob | None = None
+    if data.personal_job_id is not None:
+        job = db.scalar(
+            select(PersonalJob).where(
+                PersonalJob.id == data.personal_job_id, PersonalJob.user_id == user_id
+            )
+        )
+        if job is None:
+            raise HTTPException(404, "Lowongan tidak ditemukan.")
+        catalog_id = job.catalog_id
+    elif data.catalog_id is not None:
+        job = db.get(CuratedJob, data.catalog_id)
+        if job is None or not job.active:
+            raise HTTPException(404, "Lowongan tidak ditemukan.")
+        catalog_id = job.id
+    if job is None:
+        return {}
+    return {
+        "catalog_id": catalog_id,
+        "personal_job_id": data.personal_job_id,
+        "organization": job.organization,
+        "location": job.location,
+        "employment_type": job.employment_type,
+        "work_mode": job.work_mode,
+    }
+
+
 @router.post("", response_model=SessionDetails, status_code=201)
 def create_session(data: SessionInput, user: CurrentUser, db: Db) -> SessionDetails:
     user_id = user.id
-    context = data.model_dump_json(exclude={"cv_id"})
+    origin = session_origin(db, user_id, data)
+    context = data.model_dump_json(include={"job_title", "job_description"})
+    if origin.get("organization"):
+        context += "\nPerusahaan: " + origin["organization"]
     if data.cv_id is not None:
         cv = get_owned_cv(db, user_id, data.cv_id)
         if not cv.confirmed:
@@ -231,6 +278,7 @@ def create_session(data: SessionInput, user: CurrentUser, db: Db) -> SessionDeta
         job_title=data.job_title,
         job_key=normalize(data.job_title),
         questions=parsed.questions,
+        **origin,
     )
     db.add(session)
     db.commit()

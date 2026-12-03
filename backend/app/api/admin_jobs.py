@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints, m
 from sqlalchemy import select
 
 from app.api.auth import CurrentAdmin
+from app.api.jobs import EmploymentType, WorkMode
 from app.audit import jsonable, record
 from app.db import Db
 from app.models import CuratedJob
@@ -32,6 +33,8 @@ class JobInput(BaseModel):
     application_deadline: date
     source_url: HttpUrl
     verified_on: date
+    employment_type: EmploymentType = "Internship"
+    work_mode: WorkMode | Literal[""] = ""
     active: bool = True
 
     @model_validator(mode="after")
