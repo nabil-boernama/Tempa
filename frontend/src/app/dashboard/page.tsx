@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchProfile, type Profile } from "@/lib/profile";
-import { isAdmin } from "@/lib/admin";
 import {
   errorText,
   formatDate,
@@ -20,8 +19,9 @@ import {
   type StoredMatch,
 } from "@/lib/jobs";
 import { EmailVerificationNotice } from "@/components/auth-email/email-verification-notice";
-import { logout, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import "./dashboard-data.css";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
 
 type IconName =
   | "dashboard"
@@ -139,17 +139,6 @@ function Icon({ name }: { name: IconName }) {
   );
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
-  { label: "Interview History", href: "/interview-history", icon: "history" as const },
-];
-
 // Kelengkapan CV yang jujur: empat langkah yang dibutuhkan matching, masing-masing 25%.
 type Readiness = { label: string; done: boolean }[];
 
@@ -167,8 +156,8 @@ function readinessSteps(
       label: "CV memuat skill serta pengalaman atau pendidikan",
       done: Boolean(
         extracted &&
-          extracted.skills.length > 0 &&
-          (extracted.experience.length > 0 || extracted.education.length > 0),
+        extracted.skills.length > 0 &&
+        (extracted.experience.length > 0 || extracted.education.length > 0),
       ),
     },
   ];
@@ -259,7 +248,7 @@ function JobCard({ item }: { item: Recommendation }) {
           </div>
 
           {score !== null ? (
-            <span className="dashboard-match-badge">{score}% Match</span>
+            <span className="dashboard-match-badge">{score}% Cocok</span>
           ) : overlap !== null ? (
             <span className="dashboard-match-badge">
               {overlap}/{job.skill_tags.length} skill cocok
@@ -277,14 +266,14 @@ function JobCard({ item }: { item: Recommendation }) {
         <div className="dashboard-job-footer">
           <span className="dashboard-deadline">
             <Icon name="calendar" />
-            Deadline: {formatDate(job.application_deadline)}
+            Batas waktu: {formatDate(job.application_deadline)}
           </span>
 
           <Link
             href={`/job-vacancies/${encodeURIComponent(job.id)}`}
             className="dashboard-details-link"
           >
-            View Details →
+            Lihat Detail →
           </Link>
         </div>
       </div>
@@ -296,8 +285,24 @@ type Overview = {
   steps: Readiness;
   recommendations: Recommendation[];
   best: StoredMatch | null;
+  average: number | null;
   analyses: number;
 };
+
+// Sapaan sesuai jam di Jakarta (Figma: "Selamat pagi, Yuki").
+function greeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    }).format(new Date()),
+  );
+  if (hour < 11) return "Selamat pagi";
+  if (hour < 15) return "Selamat siang";
+  if (hour < 19) return "Selamat sore";
+  return "Selamat malam";
+}
 
 export default function DashboardPage() {
   const session = useSession();
@@ -328,6 +333,9 @@ export default function DashboardPage() {
           steps: readinessSteps(profile, cvs, confirmed),
           recommendations: recommend(openJobs, confirmed, matches),
           best,
+          average: matches.length
+            ? Math.round(matches.reduce((sum, item) => sum + item.score, 0) / matches.length)
+            : null,
           analyses: matches.length,
         },
       };
@@ -357,89 +365,39 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav
-          className="dashboard-navigation"
-          aria-label="Main navigation"
-        >
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={
-                item.label === "Dashboard" ? "active" : ""
-              }
-              aria-current={
-                item.label === "Dashboard" ? "page" : undefined
-              }
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          {isAdmin(session.account.role) ? (
-            <Link href="/admin">
-              <Icon name="settings" />
-              <span>Panel Admin</span>
-            </Link>
-          ) : null}
-
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active="/dashboard" role={session?.account.role} />
 
       <section className="dashboard-main">
         <EmailVerificationNotice session={session} />
         <header className="dashboard-welcome-card">
           <h1>
-            Good morning, {firstName} <span>👋🏻</span>
+            {greeting()}, {firstName} <span>👋🏻</span>
           </h1>
-          <p>
-            Ready to take the next step in your career journey?
-          </p>
+          <p>Siap mengembangkan karir Anda ke tahap selanjutnya?</p>
         </header>
 
-        <section
-          className="dashboard-progress-grid"
-          aria-label="Career overview"
-        >
+        <section className="dashboard-progress-grid" aria-label="Ringkasan karier">
           <ProgressCard
-            title="CV Completion"
+            title="Kelengkapan CV"
             percentage={completion}
-            label="Completed"
+            label="Selesai"
             description={
               overview ? (
-                <>
-                  <p>
-                    {doneSteps === 4
-                      ? "CV kamu siap dipakai untuk analisis kecocokan."
-                      : "Tiap langkah bernilai 25%."}{" "}
-                    {doneSteps < 4 ? <Link href="/my-cv">Lengkapi di My CV</Link> : null}
-                  </p>
-                  <ul className="db-steps">
-                    {overview.steps.map((step) => (
-                      <li key={step.label} className={step.done ? "done" : ""}>
-                        {step.done ? "✓" : "○"} {step.label}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                // Figma hanya satu kalimat; langkah yang belum selesai disebut di kalimat itu.
+                <p>
+                  {doneSteps === 4 ? (
+                    "CV-mu sudah lengkap dan siap dipakai untuk analisis kecocokan."
+                  ) : (
+                    <>
+                      CV-mu belum lengkap. Lengkapi bagian yang belum terisi:{" "}
+                      {overview.steps
+                        .filter((step) => !step.done)
+                        .map((step) => step.label.toLowerCase())
+                        .join(", ")}
+                      . <Link href="/my-cv">Buka CV Saya</Link>
+                    </>
+                  )}
+                </p>
               ) : (
                 <p>{overviewError || "Memuat data CV..."}</p>
               )
@@ -447,24 +405,22 @@ export default function DashboardPage() {
           />
 
           <ProgressCard
-            title="Skill Match"
-            percentage={overview?.best ? overview.best.score : null}
-            label="Best Match"
+            title="Kecocokan Keterampilan"
+            percentage={overview?.average ?? null}
+            label="Rata-Rata Kecocokan"
             description={
               !overview ? (
                 <p>{overviewError || "Memuat hasil analisis..."}</p>
               ) : overview.best ? (
                 <p>
-                  Skor tertinggi dari {overview.analyses} analisis:{" "}
-                  <Link href={skillAnalysisHref(overview.best.job_id)}>
-                    {overview.best.title}
-                  </Link>
-                  .
+                  Rata-rata dari {overview.analyses} analisis lowongan. Tertinggi{" "}
+                  {overview.best.score}%:{" "}
+                  <Link href={skillAnalysisHref(overview.best.job_id)}>{overview.best.title}</Link>.
                 </p>
               ) : (
                 <p>
                   Belum ada analisis kecocokan.{" "}
-                  <Link href="/skill-analysis">Analisis lowongan di Skill Analysis</Link>.
+                  <Link href="/skill-analysis">Analisis lowongan di Analisa Kemampuan</Link>.
                 </p>
               )
             }
@@ -473,20 +429,15 @@ export default function DashboardPage() {
 
         <section className="dashboard-recommended">
           <div className="dashboard-section-heading">
-            <h2>Recommended Jobs</h2>
-            <p>
-              Lowongan yang masih dibuka, diurutkan dari skill yang cocok dengan CV terkonfirmasi
-              lalu tenggat terdekat.
-            </p>
+            <h2>Rekomendasi Lowongan</h2>
+            <p>Peluang magang yang dipilih berdasarkan profil dan kemampuanmu.</p>
           </div>
 
           <div className="dashboard-jobs-grid">
             {!overview ? (
               <p className="db-empty">{overviewError || "Memuat lowongan..."}</p>
             ) : overview.recommendations.length > 0 ? (
-              overview.recommendations.map((item) => (
-                <JobCard key={item.job.id} item={item} />
-              ))
+              overview.recommendations.map((item) => <JobCard key={item.job.id} item={item} />)
             ) : (
               <p className="db-empty">
                 Belum ada lowongan yang dibuka saat ini.{" "}
@@ -498,10 +449,8 @@ export default function DashboardPage() {
 
         <section className="dashboard-interview-section">
           <div className="dashboard-section-heading">
-            <h2>Interview Preparation</h2>
-            <p>
-              Practice your interview skills and get ready for your next opportunity.
-            </p>
+            <h2>Persiapan Wawancara</h2>
+            <p>Berlatihlah wawancara dan persiapkan diri untuk peluang karier berikutnya.</p>
           </div>
 
           <article className="dashboard-interview-card">
@@ -513,24 +462,22 @@ export default function DashboardPage() {
 
               <div>
                 <div className="dashboard-interview-title">
-                  <h3>Ready for your next interview?</h3>
-                  <span>AI-powered</span>
+                  <h3>Siap untuk Wawancara Berikutnya?</h3>
+                  <span>Didukung AI</span>
                 </div>
 
                 <p>
-                  Practice with AI-powered mock interviews and improve your confidence.
+                  Berlatihlah melalui simulasi wawancara berbasis AI untuk meningkatkan rasa percaya
+                  dirimu.
                 </p>
               </div>
             </div>
 
             <div className="dashboard-interview-footer">
-              <p>Practice anytime at your own pace.</p>
+              <p>Berlatih kapan saja sesuai dengan kecepatan belajarmu.</p>
 
-              <Link
-                href="/mock-interview"
-                className="dashboard-start-button"
-              >
-                Start Mock Interview
+              <Link href="/mock-interview" className="dashboard-start-button">
+                Mulai Simulasi Wawancara
               </Link>
             </div>
           </article>

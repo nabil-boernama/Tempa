@@ -40,8 +40,17 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
 - Produksi diperlakukan read-only kecuali ada persetujuan eksplisit.
 
 ## Status fitur (per 4 Des 2026)
+- UI mengikuti Figma Yuki (label Indonesia). Sidebar bersama `frontend/src/components/app-shell/AppSidebar.tsx`
+  (logo resmi di `frontend/public/brand/`); halaman baru wajib memakainya, jangan menyalin sidebar.
+- Landing publik: `/` (Beranda), `/fitur`, `/tentang`, masing-masing halaman terpisah dengan navbar + footer
+  bersama `frontend/src/components/landing/LandingShell.tsx`. Animasi di `motion.tsx` (reveal, tilt 3D, video),
+  demo kartu hero di `HeroDemo.tsx` (Beranda) dan `FeatureScenes.tsx` (khusus Fitur, sengaja berbeda),
+  seksi tambahan Beranda di `HomeExtras.tsx`. Video latar dari MotionSites disimpan lokal di
+  `frontend/public/landing/`. Favicon dari `frontend/src/app/icon.png` dan `apple-icon.png`. Data di kartu demo
+  hanya ilustrasi. Desain Yuki tetap jadi dasar; tambahan tidak boleh merombak bagian dari Figma.
 - Live di `main`/prod: akun email/password + Google dengan nama lengkap, verifikasi email dan lupa
-  password (SMTP Gmail), profil + Edit Profile, Settings, My CV (upload, ekstraksi AI, konfirmasi, hapus),
+  password (SMTP Gmail), Profil Saya + Edit Profil (telepon, tanggal lahir, lokasi, preferensi karier, mode
+  kerja; badge Lengkap/Belum Lengkap per kartu), Pengaturan, My CV (upload, ekstraksi AI, konfirmasi, hapus),
   katalog lowongan + detail, My Jobs (simpan/sudah melamar, lowongan mandiri dari teks/tautan, laporan),
   Skill Analysis (hasil matching terakhir disimpan per lowongan di server), dashboard data asli, sesi
   wawancara 8 pertanyaan + report card + riwayat, panel admin (lowongan, laporan + pelapor, pengguna &
@@ -52,8 +61,7 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   (teks muncul langsung saat bicara, salah dengar istilah dirapikan AI sebelum dinilai;
   jalur cadangan mengisi kotak jawaban setelah rekaman berhenti). Penilaian dimulai saat pengguna
   mengirim teks yang sudah diperiksa.
-- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
-  tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Interview History
-  dan Mock Interview versi Figma terbaru Yuki.
+- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, tampilan Figma
+  untuk lowongan, Interview History, dan Mock Interview (dikerjakan Nabil).
 - Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
   verifikasi/reset membalas 503 (pendaftaran tetap jalan).

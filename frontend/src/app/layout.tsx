@@ -8,9 +8,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TEMPA. | Build Your Future Career",
+  title: "Tempa | Platform Pengembangan Karir",
   description:
-    "Prepare for the professional world through skill analysis, personalized job recommendations, and AI-powered interview practice.",
+    "Tempa membantu mahasiswa siap memasuki dunia kerja lewat analisis keterampilan, rekomendasi lowongan sesuai profil, dan latihan wawancara berbasis AI.",
 };
 
 export default function RootLayout({
