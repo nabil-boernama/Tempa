@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     azure_openai_endpoint: AnyHttpUrl | None = None
     azure_openai_api_key: SecretStr = SecretStr("")
     azure_openai_chat_deployment: str = ""
+    azure_openai_embedding_deployment: str = ""
+    azure_speech_endpoint: AnyHttpUrl | None = None
+    azure_speech_region: str = ""
+    azure_speech_key: SecretStr = SecretStr("")
 
     @property
     def cors_origin_list(self) -> list[str]:

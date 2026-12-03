@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, cv, health, jobs, profile
+from app.api import auth, cv, health, interview, jobs, matching, profile, speech
 from app.core.config import get_settings
 
 
@@ -19,7 +19,15 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(health.router, prefix="/api")
-    for router in (auth.router, profile.router, cv.router, jobs.router):
+    for router in (
+        auth.router,
+        profile.router,
+        cv.router,
+        matching.router,
+        speech.router,
+        interview.router,
+        jobs.router,
+    ):
         app.include_router(router, prefix="/api")
     return app
 
