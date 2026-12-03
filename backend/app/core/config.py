@@ -1,14 +1,20 @@
 from functools import lru_cache
 
+from pydantic import AnyHttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
     app_name: str = "Tempa API"
     # Daftar origin dipisah koma, mis. "http://localhost:3000,https://tempa.example".
     cors_origins: str = "http://localhost:3000"
+    database_url: str = "sqlite:///./tempa.db"
+    jwt_secret: SecretStr = SecretStr("")
+    azure_openai_endpoint: AnyHttpUrl | None = None
+    azure_openai_api_key: SecretStr = SecretStr("")
+    azure_openai_chat_deployment: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
