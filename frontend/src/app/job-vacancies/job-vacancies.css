@@ -179,6 +179,175 @@
   font-size: 13px;
 }
 
+/* Daftar lowongan (Figma 12) */
+
+.jv-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.jv-title-link:hover {
+  color: #4969d8;
+}
+
+.vacancy-match.jv-match-plain {
+  padding: 0;
+  background: transparent;
+  color: #21845e;
+  font-size: 11px;
+}
+
+.jv-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.jv-detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4969d8;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.jv-detail-link:hover {
+  text-decoration: underline;
+}
+
+.jv-results-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+.jv-results-tools > button {
+  border: 0;
+  background: transparent;
+  color: #4969d8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jv-closed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #475467;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jv-closed-toggle input {
+  accent-color: #4969d8;
+}
+
+.job-pagination > button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.jv-page-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  color: #344054;
+  font-size: 13px;
+}
+
+/* Detail lowongan (Figma 13) */
+
+.jv-detail-actions,
+.job-detail-container > .jv-alert {
+  margin-left: 68px;
+}
+
+.jv-match {
+  margin: 0 0 24px 68px;
+}
+
+.job-detail-tags .jv-status-pill {
+  background: #eaf0ff;
+  color: #3e5fc8;
+}
+
+.jv-detail-actions {
+  margin-top: -8px;
+  margin-bottom: 24px;
+}
+
 .jv-description {
+  color: #111;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.jv-description-text {
+  margin: 0 0 10px;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.jv-description h4:first-child {
+  margin-top: 0;
+}
+
+.jv-description ul {
+  margin-bottom: 10px;
+}
+
+.job-detail-extra > p.jv-company-name {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.job-detail-extra > p.jv-company-unit {
+  margin-top: 2px;
+  color: #475467;
+}
+
+@media (max-width: 1000px) {
+  .jv-detail-actions,
+  .jv-match,
+  .job-detail-container > .jv-alert {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .job-results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .jv-results-tools {
+    justify-content: flex-start;
+  }
+
+  .jv-card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .jv-detail-actions .jv-action {
+    flex: 1 1 calc(50% - 10px);
+  }
+}
+
+@media (max-width: 420px) {
+  .jv-detail-actions .jv-action {
+    flex-basis: 100%;
+  }
+
+  .jv-closed-toggle {
+    font-size: 11px;
+  }
 }

@@ -29,6 +29,13 @@ export type ReportCard = {
 export type SessionSummary = {
   id: string;
   job_title: string;
+  // Salinan data lowongan asal saat sesi dibuat; kosong untuk posisi yang diketik sendiri.
+  organization: string;
+  location: string;
+  employment_type: string;
+  work_mode: string;
+  catalog_id: string | null;
+  personal_job_id: string | null;
   created_at: string;
   answered: number;
   total_questions: number;
@@ -39,13 +46,6 @@ export type SessionDetails = SessionSummary & {
   next_question: Question | null;
   answers: Turn[];
   report_card: ReportCard | null;
-};
-
-export type JobOption = {
-  id: string;
-  title: string;
-  organization: string;
-  description: string;
 };
 
 type CVSummary = { id: string; filename: string; confirmed: boolean; created_at: string };
@@ -87,10 +87,6 @@ function sessionPath(id: string): string {
   return `/api/interviews/sessions/${encodeURIComponent(id)}`;
 }
 
-export function fetchJobOptions(): Promise<JobOption[]> {
-  return apiFetch<JobOption[]>("/api/jobs");
-}
-
 // CV terbaru yang sudah dikonfirmasi dipakai sebagai konteks pertanyaan.
 export async function fetchConfirmedCv(token: string): Promise<CVSummary | null> {
   const cvs = await apiFetch<CVSummary[]>(
@@ -103,7 +99,13 @@ export async function fetchConfirmedCv(token: string): Promise<CVSummary | null>
 
 export function createSession(
   token: string,
-  input: { job_title: string; job_description: string; cv_id: string | null },
+  input: {
+    job_title: string;
+    job_description: string;
+    cv_id: string | null;
+    catalog_id?: string | null;
+    personal_job_id?: string | null;
+  },
 ) {
   return apiFetch<SessionDetails>(
     "/api/interviews/sessions",
@@ -114,7 +116,7 @@ export function createSession(
     },
     {
       ...AI_MESSAGES,
-      404: "CV tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      404: "CV atau lowongan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       409: "Konfirmasi hasil ekstraksi CV terlebih dahulu di halaman My CV.",
       422: "Isi posisi yang dituju (maksimal 200 karakter) dan deskripsi maksimal 3.500 karakter.",
       502: "AI belum berhasil menyusun pertanyaan (server Azure gangguan atau format jawabannya tidak valid). Coba lagi.",
@@ -232,8 +234,23 @@ const wibFormat = new Intl.DateTimeFormat("id-ID", {
 });
 
 // Backend menyimpan waktu dalam UTC; SQLite mengirimnya tanpa zona waktu.
-export function formatWib(iso: string): string {
+function parseUtc(iso: string): Date {
   const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(iso);
-  const date = new Date(hasZone ? iso : `${iso.replace(" ", "T")}Z`);
-  return `${wibFormat.format(date)} WIB`;
+  return new Date(hasZone ? iso : `${iso.replace(" ", "T")}Z`);
+}
+
+export function formatWib(iso: string): string {
+  return `${wibFormat.format(parseUtc(iso))} WIB`;
+}
+
+const wibDateFormat = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** Tanggal saja (WIB), mis. "30 Nov 2026". */
+export function formatDateWib(iso: string): string {
+  return wibDateFormat.format(parseUtc(iso));
 }

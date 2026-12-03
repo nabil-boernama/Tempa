@@ -28,7 +28,12 @@ def test_extract_save_and_moderate_personal_job(client, monkeypatch):
         json={"text": "Magang Backend menggunakan Python dan Git."},
     )
     assert extracted.status_code == 200
-    assert extracted.json() == {**excerpt, "source_url": None}
+    assert extracted.json() == {
+        **excerpt,
+        "source_url": None,
+        "employment_type": "",
+        "work_mode": "",
+    }
     invalid_source = client.post(
         "/api/my-jobs/extract", headers=owner, json={"source_url": "http://example.org/jobs"}
     )

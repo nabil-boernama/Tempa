@@ -19,6 +19,7 @@ import {
 import { useSession } from "@/lib/session";
 import "./cv.css";
 import { AppSidebar } from "@/components/app-shell/AppSidebar";
+import { CvScanAnimation } from "@/components/cv/CvScanAnimation";
 
 function Icon({ name }: { name: string }) {
   const common = {
@@ -182,24 +183,12 @@ function EntryList({ items, empty }: { items: string[]; empty: string }) {
   );
 }
 
-function UploadProgress({ phase }: { phase: UploadPhase }) {
-  const uploading = phase.stage === "uploading";
+function UploadProgress({ phase, fileName }: { phase: UploadPhase; fileName: string }) {
   return (
-    <div className="cv-progress" role="status" aria-live="polite">
-      <div className="cv-progress-label">
-        <span>
-          {uploading
-            ? `Mengunggah PDF… ${phase.percent}%`
-            : "Mengekstrak isi CV dengan AI… biasanya 10–40 detik."}
-        </span>
-      </div>
-      <div className="cv-progress-track">
-        <div
-          className={`cv-progress-bar${uploading ? "" : " cv-progress-indeterminate"}`}
-          style={uploading ? { width: `${phase.percent}%` } : undefined}
-        />
-      </div>
-    </div>
+    <CvScanAnimation
+      fileName={fileName}
+      uploadPercent={phase.stage === "uploading" ? phase.percent : null}
+    />
   );
 }
 
@@ -213,6 +202,7 @@ export default function MyCVPage() {
   const [active, setActive] = useState<CVDetails | null>(null);
   const [activeLoading, setActiveLoading] = useState(false);
   const [phase, setPhase] = useState<UploadPhase | null>(null);
+  const [uploadName, setUploadName] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState<CVData>({
     skills: [],
@@ -276,6 +266,7 @@ export default function MyCVPage() {
       return;
     }
     setIsEditing(false);
+    setUploadName(file.name);
     try {
       const created = await uploadCv(token, file, setPhase);
       setActive(created);
@@ -496,7 +487,7 @@ export default function MyCVPage() {
               </div>
 
               {uploading ? (
-                <UploadProgress phase={phase} />
+                <UploadProgress phase={phase} fileName={uploadName} />
               ) : (
                 <button
                   type="button"
@@ -510,7 +501,7 @@ export default function MyCVPage() {
               <p className="cv-hint">PDF berteks, maksimal 5 MB dan 10 halaman.</p>
             </>
           ) : uploading ? (
-            <UploadProgress phase={phase} />
+            <UploadProgress phase={phase} fileName={uploadName} />
           ) : activeLoading ? (
             <p className="cv-muted" role="status">
               Memuat CV…

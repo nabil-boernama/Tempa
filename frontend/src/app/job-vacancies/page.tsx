@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
 import UserJobModal from "@/components/jobs/UserJobModal";
 import {
   daysUntil,
@@ -10,6 +11,8 @@ import {
   errorText,
   formatDate,
   initialOf,
+  JOB_WORK_MODES,
+  jobTags,
   listJobs,
   listMyJobs,
   matchesFromJobs,
@@ -18,102 +21,28 @@ import {
   type CuratedJob,
   type PersonalJob,
 } from "@/lib/jobs";
-import { logout, useSession } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import "./job-vacancies.css";
 
 type IconName =
-  | "dashboard"
-  | "profile"
-  | "file"
-  | "briefcase"
-  | "saved"
-  | "chart"
-  | "interview"
-  | "history"
-  | "settings"
-  | "logout"
   | "search"
   | "plus"
   | "location"
   | "monitor"
   | "calendar"
-  | "close";
+  | "saved"
+  | "chevronLeft"
+  | "chevronRight";
 
 function Icon({ name }: { name: IconName }) {
   const icons: Record<IconName, ReactNode> = {
-    dashboard: (
-      <>
-        <rect x="3" y="3" width="7" height="7" />
-        <rect x="14" y="3" width="7" height="7" />
-        <rect x="3" y="14" width="7" height="7" />
-        <rect x="14" y="14" width="7" height="7" />
-      </>
-    ),
-    profile: (
-      <>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21c.6-4 3.4-6 8-6s7.4 2 8 6" />
-      </>
-    ),
-    file: (
-      <>
-        <path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-        <path d="M14 3v6h5M8 13h8M8 17h6" />
-      </>
-    ),
-    briefcase: (
-      <>
-        <rect x="3" y="7" width="18" height="14" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
-      </>
-    ),
-    saved: (
-      <>
-        <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
-        <path d="m9 10 2 2 4-4" />
-      </>
-    ),
-    chart: (
-      <>
-        <path d="M3 3v18h18" />
-        <path d="m7 14 4-4 3 3 6-7M16 6h4v4" />
-      </>
-    ),
-    interview: (
-      <>
-        <path d="M4 5h13a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 3V5Z" />
-        <path d="M8 10h8M8 14h5" />
-      </>
-    ),
-    history: (
-      <>
-        <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-        <path d="M3 3v5h5M12 7v5l3 2" />
-      </>
-    ),
-    settings: (
-      <>
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3.5-2.3 1a8 8 0 0 0-2.5-1.4L14 2h-4l-.4 3.1A8 8 0 0 0 7 6.5l-2.3-1-2 3.5 2 1.5a7 7 0 0 0 0 3l-2 1.5 2 3.5 2.3-1a8 8 0 0 0 2.5 1.4L10 22h4l.4-3.1a8 8 0 0 0 2.5-1.4l2.3 1 2-3.5Z" />
-      </>
-    ),
-    logout: (
-      <>
-        <path d="M10 17l5-5-5-5M15 12H3" />
-        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-      </>
-    ),
     search: (
       <>
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4-4" />
       </>
     ),
-    plus: (
-      <>
-        <path d="M12 5v14M5 12h14" />
-      </>
-    ),
+    plus: <path d="M12 5v14M5 12h14" />,
     location: (
       <>
         <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
@@ -132,11 +61,9 @@ function Icon({ name }: { name: IconName }) {
         <path d="M7 3v4M17 3v4M3 10h18M7 14h.01M11 14h.01M15 14h.01M7 17h.01M11 17h.01" />
       </>
     ),
-    close: (
-      <>
-        <path d="m18 6-12 12M6 6l12 12" />
-      </>
-    ),
+    saved: <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />,
+    chevronLeft: <path d="m15 18-6-6 6-6" />,
+    chevronRight: <path d="m9 18 6-6-6-6" />,
   };
 
   return (
@@ -156,34 +83,33 @@ function Icon({ name }: { name: IconName }) {
   );
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  {
-    label: "Job Vacancies",
-    href: "/job-vacancies",
-    icon: "briefcase" as const,
-  },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  {
-    label: "Mock Interview",
-    href: "/mock-interview",
-    icon: "interview" as const,
-  },
-  {
-    label: "Interview History",
-    href: "/interview-history",
-    icon: "history" as const,
-  },
-];
+// Chip filter sesuai Figma 12. Tiga jenis pekerjaan + Remote (mode kerja).
+const chips = [
+  { key: "all", label: "Semua" },
+  { key: "Internship", label: "Internship" },
+  { key: "Full-time", label: "Full-time" },
+  { key: "Part-time", label: "Part-time" },
+  { key: "Remote", label: "Remote" },
+] as const;
+type Chip = (typeof chips)[number]["key"];
 
-const categories = ["All Jobs", "Saved", "Applied", "Closing Soon", "Closed"] as const;
-type Category = (typeof categories)[number];
-const ALL_LOCATIONS = "All Locations";
-const ALL_ORGANIZATIONS = "All Organizations";
+const ALL = "";
 const jobsPerPage = 6;
+
+// Nomor halaman dengan elipsis: 1 2 3 4 … 8 (Figma 12).
+function pageItems(current: number, total: number): (number | "gap")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 4) [2, 3, 4, 5].forEach((page) => pages.add(page));
+  if (current >= total - 3) [total - 4, total - 3, total - 2, total - 1].forEach((page) => pages.add(page));
+  const sorted = [...pages].filter((page) => page >= 1 && page <= total).sort((a, b) => a - b);
+  const items: (number | "gap")[] = [];
+  sorted.forEach((page, index) => {
+    if (index > 0 && page - sorted[index - 1] > 1) items.push("gap");
+    items.push(page);
+  });
+  return items;
+}
 
 export default function JobVacanciesPage() {
   const session = useSession();
@@ -197,9 +123,10 @@ export default function JobVacanciesPage() {
   const [actionError, setActionError] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<Category>("All Jobs");
-  const [location, setLocation] = useState(ALL_LOCATIONS);
-  const [organization, setOrganization] = useState(ALL_ORGANIZATIONS);
+  const [chip, setChip] = useState<Chip>("all");
+  const [location, setLocation] = useState(ALL);
+  const [workMode, setWorkMode] = useState(ALL);
+  const [showClosed, setShowClosed] = useState(false);
   const [page, setPage] = useState(1);
   const [showAnalyze, setShowAnalyze] = useState(false);
   const [reload, setReload] = useState(0);
@@ -215,10 +142,10 @@ export default function JobVacanciesPage() {
         const byCatalog = new Map<string, PersonalJob>();
         for (const job of mine) if (job.catalog_id) byCatalog.set(job.catalog_id, job);
         setSaved(byCatalog);
-        const stored = matchesFromJobs(mine);
+        // Skor hanya dari hasil analisis yang tersimpan di server (last_match My Jobs).
         setScores(
           new Map(
-            stored
+            matchesFromJobs(mine)
               .filter((item) => item.catalog_id)
               .map((item) => [item.catalog_id as string, item.score]),
           ),
@@ -234,61 +161,49 @@ export default function JobVacanciesPage() {
   }, [session, reload]);
 
   const locations = useMemo(
-    () => [...new Set((allJobs ?? []).map((job) => job.location))].sort(),
-    [allJobs],
-  );
-  const organizations = useMemo(
-    () => [...new Set((allJobs ?? []).map((job) => job.organization))].sort(),
+    () => [...new Set((allJobs ?? []).map((job) => job.location).filter(Boolean))].sort(),
     [allJobs],
   );
 
   const filteredJobs = useMemo(() => {
     const query = search.toLowerCase().trim();
     return (allJobs ?? []).filter((job) => {
-      const open = openIds.has(job.id);
-      const status = saved.get(job.id)?.status;
       const matchesSearch =
         !query ||
-        [job.title, job.organization, job.unit, job.description, ...job.skill_tags].some(
+        [job.title, job.organization, job.unit, job.location, job.description, ...job.skill_tags].some(
           (value) => value.toLowerCase().includes(query),
         );
-      const matchesCategory =
-        category === "All Jobs"
-          ? open
-          : category === "Saved"
-            ? status === "saved"
-            : category === "Applied"
-              ? status === "applied"
-              : category === "Closing Soon"
-                ? open && daysUntil(job.application_deadline) <= 7
-                : !open;
+      const matchesChip =
+        chip === "all" ||
+        (chip === "Remote" ? job.work_mode === "Remote" : job.employment_type === chip);
       return (
         matchesSearch &&
-        matchesCategory &&
-        (location === ALL_LOCATIONS || job.location === location) &&
-        (organization === ALL_ORGANIZATIONS || job.organization === organization)
+        matchesChip &&
+        (showClosed || openIds.has(job.id)) &&
+        (location === ALL || job.location === location) &&
+        (workMode === ALL || job.work_mode === workMode)
       );
     });
-  }, [allJobs, openIds, saved, search, category, location, organization]);
+  }, [allJobs, openIds, search, chip, location, workMode, showClosed]);
 
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / jobsPerPage));
   const currentPage = Math.min(page, totalPages);
-  const visibleJobs = filteredJobs.slice(
-    (currentPage - 1) * jobsPerPage,
-    currentPage * jobsPerPage,
-  );
-
-  function changeCategory(value: Category) {
-    setCategory(value);
-    setPage(1);
-  }
+  const visibleJobs = filteredJobs.slice((currentPage - 1) * jobsPerPage, currentPage * jobsPerPage);
+  const filtered =
+    search !== "" || chip !== "all" || location !== ALL || workMode !== ALL || showClosed;
 
   function resetFilters() {
     setSearch("");
-    setCategory("All Jobs");
-    setLocation(ALL_LOCATIONS);
-    setOrganization(ALL_ORGANIZATIONS);
+    setChip("all");
+    setLocation(ALL);
+    setWorkMode(ALL);
+    setShowClosed(false);
     setPage(1);
+  }
+
+  function goToPage(next: number) {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function toggleSaved(job: CuratedJob) {
@@ -296,7 +211,7 @@ export default function JobVacanciesPage() {
     const entry = saved.get(job.id);
     if (
       entry?.status === "applied" &&
-      !window.confirm("Lowongan ini sudah ditandai dilamar. Hapus dari My Jobs?")
+      !window.confirm("Lowongan ini sudah ditandai dilamar. Hapus dari Lowongan Saya?")
     ) {
       return;
     }
@@ -325,57 +240,18 @@ export default function JobVacanciesPage() {
 
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === "Job Vacancies" ? "active" : ""}
-              aria-current={
-                item.label === "Job Vacancies" ? "page" : undefined
-              }
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active="/job-vacancies" role={session.account.role} />
 
       <section className="dashboard-main job-vacancies-main">
         <header className="job-page-header">
           <div>
-            <h1>Job Vacancies</h1>
-            <p>
-              Discover job opportunities that match your skills and career
-              interests.
-            </p>
+            <h1>Lowongan Kerja</h1>
+            <p>Temukan peluang pekerjaan yang sesuai dengan kemampuan dan minat kariermu.</p>
           </div>
 
-          <button
-            className="job-analyze-button"
-            type="button"
-            onClick={() => setShowAnalyze(true)}
-          >
+          <button className="job-analyze-button" type="button" onClick={() => setShowAnalyze(true)}>
             <Icon name="plus" />
-            Analyze a Job
+            Analisa Lowongan
           </button>
         </header>
 
@@ -383,7 +259,8 @@ export default function JobVacanciesPage() {
           <Icon name="search" />
           <input
             type="search"
-            placeholder="Cari posisi, instansi, atau skill..."
+            placeholder="Cari posisi pekerjaan, perusahaan, atau kata kunci..."
+            aria-label="Cari lowongan"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -393,15 +270,19 @@ export default function JobVacanciesPage() {
         </label>
 
         <div className="job-filter-row">
-          <div className="job-category-tabs">
-            {categories.map((item) => (
+          <div className="job-category-tabs" role="group" aria-label="Filter jenis lowongan">
+            {chips.map((item) => (
               <button
                 type="button"
-                key={item}
-                className={category === item ? "active" : ""}
-                onClick={() => changeCategory(item)}
+                key={item.key}
+                className={chip === item.key ? "active" : ""}
+                aria-pressed={chip === item.key}
+                onClick={() => {
+                  setChip(item.key);
+                  setPage(1);
+                }}
               >
-                {item}
+                {item.label}
               </button>
             ))}
           </div>
@@ -417,26 +298,30 @@ export default function JobVacanciesPage() {
                 }}
                 aria-label="Filter lokasi"
               >
-                <option>{ALL_LOCATIONS}</option>
+                <option value={ALL}>Semua Lokasi</option>
                 {locations.map((item) => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
               </select>
             </label>
 
             <label className="job-select">
-              <Icon name="briefcase" />
+              <Icon name="monitor" />
               <select
-                value={organization}
+                value={workMode}
                 onChange={(event) => {
-                  setOrganization(event.target.value);
+                  setWorkMode(event.target.value);
                   setPage(1);
                 }}
-                aria-label="Filter instansi"
+                aria-label="Filter mode kerja"
               >
-                <option>{ALL_ORGANIZATIONS}</option>
-                {organizations.map((item) => (
-                  <option key={item}>{item}</option>
+                <option value={ALL}>Semua Mode Kerja</option>
+                {JOB_WORK_MODES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
                 ))}
               </select>
             </label>
@@ -445,17 +330,27 @@ export default function JobVacanciesPage() {
 
         <div className="job-results-heading">
           <div>
-            <h2>Available Jobs</h2>
-            <p>{allJobs ? `${filteredJobs.length} lowongan ditemukan` : "Memuat lowongan..."}</p>
+            <h2>Lowongan yang Tersedia</h2>
+            <p>{allJobs ? `${filteredJobs.length} Lowongan Ditemukan` : "Memuat lowongan..."}</p>
           </div>
-          {(search ||
-            category !== "All Jobs" ||
-            location !== ALL_LOCATIONS ||
-            organization !== ALL_ORGANIZATIONS) && (
-            <button type="button" onClick={resetFilters}>
-              Clear filters
-            </button>
-          )}
+          <div className="jv-results-tools">
+            <label className="jv-closed-toggle">
+              <input
+                type="checkbox"
+                checked={showClosed}
+                onChange={(event) => {
+                  setShowClosed(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Tampilkan yang sudah ditutup
+            </label>
+            {filtered ? (
+              <button type="button" onClick={resetFilters}>
+                Hapus filter
+              </button>
+            ) : null}
+          </div>
         </div>
 
         {actionError ? (
@@ -483,24 +378,32 @@ export default function JobVacanciesPage() {
               const score = scores.get(job.id);
               const open = openIds.has(job.id);
               const left = daysUntil(job.application_deadline);
+              const detailHref = `/job-vacancies/${encodeURIComponent(job.id)}`;
               return (
                 <article className="vacancy-card" key={job.id}>
-                  <div className="vacancy-company-logo">{initialOf(job.organization)}</div>
+                  <div className="vacancy-company-logo" aria-hidden="true">
+                    {initialOf(job.organization)}
+                  </div>
 
                   <div className="vacancy-content">
                     <div className="vacancy-topline">
                       <div>
-                        <h3>{job.title}</h3>
+                        <h3>
+                          <Link href={detailHref} className="jv-title-link">
+                            {job.title}
+                          </Link>
+                        </h3>
                         <p className="vacancy-company">{job.organization}</p>
                       </div>
                       {score !== undefined ? (
-                        <span className="vacancy-match">{score}% Match</span>
+                        <span className="vacancy-match jv-match-plain">{score}% Cocok</span>
                       ) : null}
                     </div>
 
                     <div className="vacancy-tags">
-                      <span>{job.location}</span>
-                      {job.unit ? <span>{job.unit}</span> : null}
+                      {jobTags(job).map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
                       {status ? (
                         <span className="jv-status-tag">
                           {status === "applied" ? "Sudah dilamar" : "Disimpan"}
@@ -509,7 +412,7 @@ export default function JobVacanciesPage() {
                       {!open ? <span className="jv-closed-tag">Ditutup</span> : null}
                     </div>
 
-                    <p className="vacancy-description">{job.description}</p>
+                    <p className="vacancy-description jv-clamp">{job.description}</p>
 
                     <div className="vacancy-footer">
                       <span className="vacancy-posted">
@@ -528,11 +431,8 @@ export default function JobVacanciesPage() {
                           <Icon name="saved" />
                           {pending === job.id ? "..." : status ? "Tersimpan" : "Simpan"}
                         </button>
-                        <Link
-                          href={`/job-vacancies/${encodeURIComponent(job.id)}`}
-                          className="vacancy-details-button"
-                        >
-                          View Details →
+                        <Link href={detailHref} className="jv-detail-link">
+                          Lihat Detail <span aria-hidden="true">→</span>
                         </Link>
                       </div>
                     </div>
@@ -544,38 +444,46 @@ export default function JobVacanciesPage() {
             <div className="job-empty-state">
               <h3>Tidak ada lowongan</h3>
               <p>
-                {category === "Saved" || category === "Applied"
-                  ? "Belum ada lowongan di kategori ini. Simpan lowongan dari daftar untuk melihatnya di sini."
+                {allJobs.length === 0
+                  ? "Belum ada lowongan di katalog. Tambahkan lowongan yang kamu temukan lewat Analisa Lowongan."
                   : "Coba ubah kata kunci pencarian atau filter."}
               </p>
-              <button type="button" onClick={resetFilters}>
-                Reset filters
-              </button>
+              {filtered ? (
+                <button type="button" onClick={resetFilters}>
+                  Hapus filter
+                </button>
+              ) : null}
             </div>
           )}
         </div>
 
-        {filteredJobs.length > jobsPerPage && (
-          <nav className="job-pagination" aria-label="Job pages">
+        {totalPages > 1 && (
+          <nav className="job-pagination" aria-label="Halaman lowongan">
             <button
               type="button"
-              onClick={() => setPage((value) => Math.max(1, value - 1))}
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
             >
-              ‹ <span>Previous</span>
+              <Icon name="chevronLeft" />
+              <span>Sebelumnya</span>
             </button>
 
             <div className="job-page-numbers">
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-                (number) => (
+              {pageItems(currentPage, totalPages).map((item, index) =>
+                item === "gap" ? (
+                  <span className="jv-page-gap" key={`gap-${index}`} aria-hidden="true">
+                    …
+                  </span>
+                ) : (
                   <button
                     type="button"
-                    key={number}
-                    className={currentPage === number ? "active" : ""}
-                    onClick={() => setPage(number)}
-                    aria-current={currentPage === number ? "page" : undefined}
+                    key={item}
+                    className={currentPage === item ? "active" : ""}
+                    onClick={() => goToPage(item)}
+                    aria-current={currentPage === item ? "page" : undefined}
+                    aria-label={`Halaman ${item}`}
                   >
-                    {number}
+                    {item}
                   </button>
                 ),
               )}
@@ -583,12 +491,11 @@ export default function JobVacanciesPage() {
 
             <button
               type="button"
-              onClick={() =>
-                setPage((value) => Math.min(totalPages, value + 1))
-              }
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
             >
-              <span>Next</span> ›
+              <span>Berikutnya</span>
+              <Icon name="chevronRight" />
             </button>
           </nav>
         )}

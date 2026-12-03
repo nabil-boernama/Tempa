@@ -26,11 +26,17 @@ Variabel lingkungan menimpa `.env` (mis. `DATABASE_URL`, `CORS_ORIGINS` dipisah 
   sebelum `commit`, jadi atomik dengan perubahannya).
 - `app/services/azure_ai.py` (Azure OpenAI chat JSON + embedding; `azure_post` mengulang otomatis 2x
   untuk 429/5xx karena Azure kadang membalas 500 sesaat), `blob_storage.py` (Azure Blob/Azurite).
+  `job_source.py` mengambil teks lowongan dari tautan untuk `/my-jobs/extract`: hanya HTTPS ke alamat publik
+  (alamat DNS non-publik dilewati, koneksi ke IP publik yang sudah dicek), HTML/teks maks 512 KiB, PDF maks
+  8 MiB dengan penanda `#page=N` sebagai halaman awal.
 - `app/admin_cli.py`: `uv run python -m app.admin_cli set-role <email> <user|admin|super_admin>` — cara
   menunjuk super admin pertama (tercatat di audit log sebagai pelaku `cli`).
-- `migrations/versions/` Alembic, nomor berurutan (`0009_profile_contact_preferences` terbaru: telepon, tanggal lahir, lokasi, preferensi karier
-  `job_type`/`industry`/`preferred_location`/`work_modes` di `profiles`). Nomor berikutnya `0010` (dipakai Nabil
-  untuk field lowongan); koordinasikan sebelum menambah migrasi.
+- `migrations/versions/` Alembic, nomor berurutan. `0009_profile_contact_preferences`: telepon, tanggal lahir,
+  lokasi, preferensi karier di `profiles`. `0010_job_type_work_mode` (terbaru): `employment_type`
+  (Internship/Full-time/Part-time/Freelance/Kontrak) dan `work_mode` (Office/Hybrid/Remote, kosong = belum
+  diketahui) di `curated_jobs` dan `personal_jobs`; sesi wawancara menyimpan lowongan asal (`catalog_id` /
+  `personal_job_id`, SET NULL) plus salinan perusahaan, lokasi, dan kedua tag itu. Nomor berikutnya `0011`;
+  koordinasikan sebelum menambah migrasi.
 - Email akun memakai `SMTP_HOST/PORT/USERNAME/PASSWORD/SENDER` (STARTTLS, kecuali port 465) dan
   `ACCOUNT_LINK_BASE_URL`; tanpa SMTP endpoint request membalas 503. Uji lokal: Mailpit dengan sertifikat
   self-signed + `SSL_CERT_FILE` berisi bundle CA yang ditambah sertifikat itu.

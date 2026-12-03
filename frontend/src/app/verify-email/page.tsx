@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import "@/components/auth-email/auth-email.css";
+import { AuthHeading, AuthLayout } from "@/components/auth/AuthLayout";
 import { useHashToken } from "@/components/auth-email/use-hash-token";
 import { ApiError } from "@/lib/api";
 import {
@@ -61,14 +61,8 @@ function takeSendResult(): string | null {
 }
 
 function EmailIcon() {
-  return (
-    <div className="verify-email-icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48">
-        <rect x="6" y="10" width="36" height="28" rx="4" />
-        <path d="m7 13 17 14 17-14" />
-      </svg>
-    </div>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/auth/mail-check.svg" alt="" width={48} height={48} />;
 }
 
 export default function VerifyEmailPage() {
@@ -132,7 +126,7 @@ export default function VerifyEmailPage() {
   const confirming = Boolean(linkToken) && confirmation.status === "pending";
   const failed = Boolean(linkToken) && confirmation.status === "failed";
 
-  let heading = "Verify your email address";
+  let heading = "Verifikasi alamat email kamu";
   let description =
     "Kami sudah mengirim tautan verifikasi. Buka kotak masuk email kamu untuk mengaktifkan akun.";
   if (sendFailed) {
@@ -141,93 +135,74 @@ export default function VerifyEmailPage() {
       "Tempa sekarang dan mengirim ulang tautan verifikasi nanti.";
   }
   if (confirming) {
-    heading = "Verifying your email…";
+    heading = "Memverifikasi email kamu…";
     description = "Sedang memverifikasi email kamu, tunggu sebentar.";
   } else if (failed) {
-    heading = "Verification Failed";
+    heading = "Verifikasi gagal";
     description = confirmation.status === "failed" ? confirmation.message : "";
   } else if (verified) {
     description = "Email kamu sudah terverifikasi. Akunmu siap dipakai.";
   }
 
   return (
-    <main className="verify-email-page">
-      {/* Left Panel */}
-      <section className="verify-email-welcome">
-        <Link href="/" className="verify-email-brand">
-          TEMPA.
-        </Link>
-      </section>
+    <AuthLayout>
+      <AuthHeading
+        title={heading}
+        description={description}
+        descriptionRole={failed ? "alert" : "status"}
+        icon={<EmailIcon />}
+      />
 
-      {/* Right Panel */}
-      <section className="verify-email-form-section">
-        <div className="verify-email-content">
-          {/* Heading */}
-          <header className="verify-email-heading">
-            <EmailIcon />
-            <div className="verify-email-heading-copy">
-              <h1>{heading}</h1>
-              <p role={failed ? "alert" : "status"}>{description}</p>
-            </div>
-          </header>
+      {!confirming && (
+        <>
+          {session.status === "ready" && <p className="auth-email">{session.account.email}</p>}
 
-          {!confirming && (
+          {session.status === "ready" && !verified && (
             <>
-              {/* Registered Email */}
-              {session.status === "ready" && (
-                <p className="verify-email-address">{session.account.email}</p>
-              )}
+              <p className="auth-help">
+                {failed
+                  ? "Minta tautan baru lewat tombol di bawah."
+                  : "Belum menerima email? Periksa folder spam, atau kirim ulang tautannya."}
+              </p>
 
-              {/* Resend Information */}
-              {session.status === "ready" && !verified && (
-                <div className="verify-email-resend-section">
-                  <p className="verify-email-help">
-                    {failed
-                      ? "Minta tautan baru lewat tombol di bawah."
-                      : "Belum menerima email? Periksa folder spam, atau kirim ulang tautannya."}
-                  </p>
+              <button
+                type="button"
+                className="auth-submit"
+                onClick={() => void handleResend()}
+                disabled={isResending}
+              >
+                {isResending ? "Mengirim…" : "Kirim Ulang Email Verifikasi"}
+              </button>
 
-                  <button
-                    type="button"
-                    className="verify-email-resend"
-                    onClick={() => void handleResend()}
-                    disabled={isResending}
-                  >
-                    {isResending ? "Mengirim…" : "Kirim ulang"}
-                  </button>
-
-                  {message && (
-                    <p
-                      className={`verify-email-message auth-message-${messageType}`}
-                      role="status"
-                    >
-                      {message}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {session.status === "signed-out" && (
-                <p className="verify-email-help">
-                  {failed
-                    ? "Masuk ke akunmu untuk meminta tautan verifikasi baru."
-                    : "Masuk ke akunmu untuk melihat status verifikasi atau mengirim ulang email."}
+              {message && (
+                <p className={`auth-message ${messageType}`} role="status">
+                  {message}
                 </p>
-              )}
-
-              {session.status === "signed-out" ? (
-                <Link href="/login" className="verify-email-back">
-                  Back to Sign In
-                </Link>
-              ) : (
-                <Link href="/dashboard" className="verify-email-back">
-                  Continue to Dashboard
-                </Link>
               )}
             </>
           )}
-        </div>
-      </section>
-    </main>
+
+          {session.status === "signed-out" && (
+            <p className="auth-help">
+              {failed
+                ? "Masuk ke akunmu untuk meminta tautan verifikasi baru."
+                : "Masuk ke akunmu untuk melihat status verifikasi atau mengirim ulang email."}
+            </p>
+          )}
+
+          <div className="auth-text-links">
+            {session.status === "signed-out" ? (
+              <Link href="/login" className="auth-text-link">
+                Kembali ke halaman Masuk
+              </Link>
+            ) : (
+              <Link href="/dashboard" className="auth-text-link">
+                Lanjut ke Dasbor
+              </Link>
+            )}
+          </div>
+        </>
+      )}
+    </AuthLayout>
   );
 }

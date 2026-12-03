@@ -1,16 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  ASPECT_LABELS,
-  ASPECT_ORDER,
-  type AnswerEvaluation,
-  type AspectKey,
-  type ReportCard,
-  type Turn,
-} from "@/lib/interview";
-import { logout } from "@/lib/session";
+import { AppSidebar } from "@/components/app-shell/AppSidebar";
+import type { Role } from "@/lib/auth";
 import "../interview.css";
 
 type IconName =
@@ -23,9 +15,13 @@ type IconName =
   | "interview"
   | "history"
   | "settings"
-  | "logout";
+  | "logout"
+  | "search"
+  | "plus"
+  | "calendar"
+  | "building";
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const icons: Record<IconName, ReactNode> = {
     dashboard: (
       <>
@@ -89,12 +85,31 @@ export function Icon({ name }: { name: IconName }) {
         <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
       </>
     ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+    plus: <path d="M12 5v14M5 12h14" />,
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M7 3v4M17 3v4M3 10h18M7 14h.01M11 14h.01M15 14h.01M7 17h.01M11 17h.01" />
+      </>
+    ),
+    building: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M9 21V9h6v12M7 7h.01M17 7h.01M7 11h.01M17 11h.01" />
+      </>
+    ),
   };
 
   return (
     <svg
-      width="20"
-      height="20"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -108,227 +123,36 @@ export function Icon({ name }: { name: IconName }) {
   );
 }
 
-const navigation = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" as const },
-  { label: "My Profile", href: "/my-profile", icon: "profile" as const },
-  { label: "My CV", href: "/my-cv", icon: "file" as const },
-  { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
-  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
-  { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
-  { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
-  { label: "Interview History", href: "/interview-history", icon: "history" as const },
-];
-
 export function InterviewShell({
   active,
   title,
   subtitle,
+  actions,
+  role,
   children,
 }: {
   active: "Mock Interview" | "Interview History";
+  role?: Role;
   title: string;
   subtitle: string;
+  /** Tombol di kanan judul, mis. "Wawancara Baru" (Figma 17). */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <main className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link href="/" className="dashboard-brand">
-          <strong>TEMPA.</strong>
-          <span>Career Preparation Platform</span>
-        </Link>
-
-        <nav className="dashboard-navigation" aria-label="Main navigation">
-          {navigation.map((item) => (
-            <Link
-              href={item.href}
-              key={item.label}
-              className={item.label === active ? "active" : ""}
-              aria-current={item.label === active ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className="dashboard-sidebar-bottom">
-          <Link href="/settings">
-            <Icon name="settings" />
-            <span>Settings</span>
-          </Link>
-          <Link href="/login" onClick={logout}>
-            <Icon name="logout" />
-            <span>Logout</span>
-          </Link>
-        </div>
-      </aside>
+      <AppSidebar active={active === "Mock Interview" ? "/mock-interview" : "/interview-history"} role={role} />
 
       <section className="dashboard-main iv-main">
-        <header className="iv-heading">
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
+        <header className={actions ? "iv-heading iv-heading-actions" : "iv-heading"}>
+          <div>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+          {actions}
         </header>
         {children}
       </section>
     </main>
-  );
-}
-
-function scoreTone(score: number): "high" | "mid" | "low" {
-  if (score >= 75) return "high";
-  if (score >= 50) return "mid";
-  return "low";
-}
-
-export function ScoreBadge({ score, large = false }: { score: number; large?: boolean }) {
-  return (
-    <span className={`iv-score iv-score-${scoreTone(score)}${large ? " iv-score-large" : ""}`}>
-      {score}
-      <small>/100</small>
-    </span>
-  );
-}
-
-function AspectBar({ label, value }: { label: string; value: number | null }) {
-  return (
-    <div className="iv-bar">
-      <div className="iv-bar-label">
-        <span>{label}</span>
-        <strong>{value === null ? "Tidak dinilai" : `${value.toFixed(1)} / 4`}</strong>
-      </div>
-      <div
-        className="iv-bar-track"
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={4}
-        aria-valuenow={value ?? 0}
-      >
-        <span style={{ width: `${((value ?? 0) / 4) * 100}%` }} />
-      </div>
-    </div>
-  );
-}
-
-export function AnswerFeedback({ evaluation }: { evaluation: AnswerEvaluation }) {
-  return (
-    <div className="iv-feedback">
-      <div className="iv-feedback-head">
-        <ScoreBadge score={evaluation.score} />
-        <p>
-          Dinilai dari {evaluation.assessed_aspects} aspek
-          {evaluation.aspects.fluency === null &&
-            " (kelancaran hanya dinilai bila ada observasi penyampaian suara)"}
-          .
-        </p>
-      </div>
-      <ul className="iv-aspect-list">
-        {ASPECT_ORDER.map((key) => {
-          const aspect = evaluation.aspects[key];
-          if (!aspect) return null;
-          return (
-            <li key={key}>
-              <div className="iv-aspect-title">
-                <span>{ASPECT_LABELS[key]}</span>
-                <strong>{aspect.score} / 4</strong>
-              </div>
-              <p>{aspect.feedback}</p>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-// Saran untuk fokus perbaikan diambil dari umpan balik jawaban dengan skor terendah
-// pada aspek tersebut, supaya tetap berdasar penilaian yang tersimpan.
-function weakestFeedback(aspect: AspectKey, answers: Turn[]): string | null {
-  let pick: { score: number; feedback: string } | null = null;
-  for (const answer of answers) {
-    const value = answer.evaluation.aspects[aspect];
-    if (value && (pick === null || value.score < pick.score)) pick = value;
-  }
-  return pick?.feedback ?? null;
-}
-
-export function ReportCardView({ report, answers }: { report: ReportCard; answers: Turn[] }) {
-  const average = (aspect: AspectKey) => report.aspect_averages[aspect] ?? null;
-  return (
-    <article className="iv-card iv-report">
-      <div className="iv-report-top">
-        <div>
-          <h2>Report Card</h2>
-          <p>Rata-rata skor {answers.length} jawaban, rubrik 5 aspek (skala 0–4)</p>
-        </div>
-        <ScoreBadge score={report.overall_score} large />
-      </div>
-
-      <div className="iv-report-bars">
-        {ASPECT_ORDER.map((key) => (
-          <AspectBar key={key} label={ASPECT_LABELS[key]} value={average(key)} />
-        ))}
-      </div>
-
-      <div className="iv-report-lists">
-        <section>
-          <h3>Kekuatan</h3>
-          {report.strengths.length > 0 ? (
-            <ul>
-              {report.strengths.map((key) => (
-                <li key={key}>
-                  <strong>{ASPECT_LABELS[key] ?? key}</strong> — rata-rata{" "}
-                  {average(key)?.toFixed(1)} / 4
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="iv-muted">Belum ada aspek dengan rata-rata 3 atau lebih.</p>
-          )}
-        </section>
-        <section>
-          <h3>Fokus Perbaikan</h3>
-          {report.focus_areas.length > 0 ? (
-            <ul>
-              {report.focus_areas.map((key) => {
-                const tip = weakestFeedback(key, answers);
-                return (
-                  <li key={key}>
-                    <strong>{ASPECT_LABELS[key] ?? key}</strong> — rata-rata{" "}
-                    {average(key)?.toFixed(1)} / 4
-                    {tip && <span className="iv-tip">{tip}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="iv-muted">Semua aspek sudah di rata-rata 3 atau lebih. Pertahankan!</p>
-          )}
-        </section>
-      </div>
-    </article>
-  );
-}
-
-export function AnswerReview({ answers }: { answers: Turn[] }) {
-  return (
-    <section className="iv-review">
-      <h2>Feedback per Pertanyaan</h2>
-      {answers.map((answer) => (
-        <details key={answer.number} className="iv-card iv-review-item">
-          <summary>
-            <span className="iv-review-number">{answer.number}</span>
-            <span className="iv-review-question">{answer.text}</span>
-            <ScoreBadge score={answer.evaluation.score} />
-          </summary>
-          <div className="iv-review-body">
-            <h4>Jawabanmu</h4>
-            <p className="iv-transcript">{answer.transcript}</p>
-            <AnswerFeedback evaluation={answer.evaluation} />
-          </div>
-        </details>
-      ))}
-    </section>
   );
 }

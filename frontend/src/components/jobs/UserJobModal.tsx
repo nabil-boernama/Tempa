@@ -3,8 +3,10 @@
 import { useState, type FormEvent } from "react";
 import {
   createMyJob,
+  EMPLOYMENT_TYPES,
   errorText,
   extractJob,
+  JOB_WORK_MODES,
   updateMyJob,
   type JobExtraction,
   type PersonalJob,
@@ -27,6 +29,8 @@ type Form = {
   description: string;
   skills: string;
   source_url: string;
+  employment_type: PersonalJobInput["employment_type"];
+  work_mode: PersonalJobInput["work_mode"];
 };
 
 const BLANK: Form = {
@@ -36,6 +40,8 @@ const BLANK: Form = {
   description: "",
   skills: "",
   source_url: "",
+  employment_type: "",
+  work_mode: "",
 };
 
 function toForm(job: JobExtraction): Form {
@@ -46,6 +52,8 @@ function toForm(job: JobExtraction): Form {
     description: job.description,
     skills: job.required_skills.join(", "),
     source_url: job.source_url ?? "",
+    employment_type: job.employment_type ?? "",
+    work_mode: job.work_mode ?? "",
   };
 }
 
@@ -101,6 +109,8 @@ export default function UserJobModal({ token, onClose, onSaved, editing }: Props
       description: form.description.trim(),
       required_skills: skills,
       source_url: form.source_url.trim() || null,
+      employment_type: form.employment_type,
+      work_mode: form.work_mode,
       status: editing?.status ?? "saved",
     };
     setBusy(true);
@@ -267,6 +277,30 @@ export default function UserJobModal({ token, onClose, onSaved, editing }: Props
               <label className="uj-label">
                 Lokasi
                 <input {...field("location")} maxLength={120} placeholder="Tidak disebutkan" />
+              </label>
+            </div>
+            <div className="uj-row">
+              <label className="uj-label">
+                Jenis pekerjaan
+                <select {...field("employment_type")}>
+                  <option value="">Belum diketahui</option>
+                  {EMPLOYMENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="uj-label">
+                Mode kerja
+                <select {...field("work_mode")}>
+                  <option value="">Belum diketahui</option>
+                  {JOB_WORK_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {mode}
+                    </option>
+                  ))}
+                </select>
               </label>
             </div>
             <label className="uj-label">

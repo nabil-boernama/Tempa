@@ -10,6 +10,7 @@ import {
   type AdminJob,
   type JobInput,
 } from "@/lib/admin";
+import { EMPLOYMENT_TYPES, JOB_WORK_MODES } from "@/lib/jobs";
 
 type Filter = "all" | "active" | "inactive";
 type Editing = { mode: "new" } | { mode: "edit"; job: AdminJob } | null;
@@ -37,6 +38,8 @@ function emptyJob(): JobInput {
     application_deadline: today(),
     source_url: "",
     verified_on: today(),
+    employment_type: "Internship",
+    work_mode: "",
     active: true,
   };
 }
@@ -208,7 +211,12 @@ export function JobsPanel({ token }: { token: string }) {
                           {job.unit ? ` · ${job.unit}` : ""}
                         </span>
                       </td>
-                      <td>{job.location}</td>
+                      <td>
+                        {job.location}
+                        <span className="admin-muted">
+                          {[job.employment_type, job.work_mode].filter(Boolean).join(" · ")}
+                        </span>
+                      </td>
                       <td className="admin-nowrap">
                         {formatDate(job.application_deadline)}
                         {job.application_deadline < today() ? (
@@ -342,6 +350,33 @@ function JobForm({
             value={job.location}
             onChange={(e) => set("location", e.target.value)}
           />
+        </label>
+        <label>
+          Jenis pekerjaan
+          <select
+            value={job.employment_type}
+            onChange={(e) => set("employment_type", e.target.value as JobInput["employment_type"])}
+          >
+            {EMPLOYMENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Mode kerja
+          <select
+            value={job.work_mode}
+            onChange={(e) => set("work_mode", e.target.value as JobInput["work_mode"])}
+          >
+            <option value="">Belum diketahui</option>
+            {JOB_WORK_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {mode}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="admin-form-wide">
           Deskripsi
