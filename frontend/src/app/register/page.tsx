@@ -2,17 +2,37 @@
 
 import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { GoogleSignIn } from "@/components/google-sign-in";
+import { ApiError } from "@/lib/api";
+import { loginWithGoogle, register, saveToken } from "@/lib/auth";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success">("error");
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
+
+  async function signUp(getToken: () => Promise<string>) {
+    setSubmitting(true);
+    setMessage("");
+    try {
+      saveToken(await getToken(), true);
+      router.push("/dashboard");
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "Pendaftaran gagal. Coba lagi.");
+      setMessageType("error");
+      setSubmitting(false);
+    }
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email"));
     const password = formData.get("password") as string;
     const confirmPassword = formData.get("confirmPassword") as string;
 
@@ -28,8 +48,8 @@ export default function RegisterPage() {
       return;
     }
 
-    setMessage("Registration form is ready. Authentication is not connected yet.");
-    setMessageType("success");
+    // Nama lengkap belum dikirim: backend menyimpannya lewat profil saat onboarding.
+    void signUp(() => register(email, password));
   }
 
   return (
@@ -160,8 +180,8 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <button type="submit" className="login-submit">
-              Create Account
+            <button type="submit" className="login-submit" disabled={submitting}>
+              {submitting ? "Creating account…" : "Create Account"}
             </button>
 
             {message && (
@@ -173,6 +193,11 @@ export default function RegisterPage() {
               </p>
             )}
           </form>
+
+          <GoogleSignIn
+            text="signup_with"
+            onCredential={(credential) => void signUp(() => loginWithGoogle(credential))}
+          />
 
           <p className="signup-prompt">
             Already have an account? <Link href="/login">Sign in</Link>

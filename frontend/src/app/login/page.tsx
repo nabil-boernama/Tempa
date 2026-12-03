@@ -2,17 +2,38 @@
 
 import { useState, type SubmitEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { GoogleSignIn } from "@/components/google-sign-in";
+import { ApiError } from "@/lib/api";
+import { login, loginWithGoogle, saveToken } from "@/lib/auth";
 
 export default function LoginPage() {
   // State
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
+
+  async function signIn(getToken: () => Promise<string>, remember: boolean) {
+    setSubmitting(true);
+    setMessage("");
+    try {
+      saveToken(await getToken(), remember);
+      router.push("/dashboard");
+    } catch (error) {
+      setMessage(error instanceof ApiError ? error.message : "Gagal masuk. Coba lagi.");
+      setSubmitting(false);
+    }
+  }
 
   // Handle form submission
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage("Form login belum terhubung ke layanan autentikasi.");
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email"));
+    const password = String(formData.get("password"));
+    void signIn(() => login(email, password), rememberMe);
   }
 
   // Login page
@@ -103,16 +124,23 @@ export default function LoginPage() {
               </Link>
             </div>
 
-            <button type="submit" className="login-submit">
-              Sign In
+            <button type="submit" className="login-submit" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign In"}
             </button>
 
             {message && (
-              <p className="login-message" role="status">
+              <p className="login-message register-message error" role="alert">
                 {message}
               </p>
             )}
           </form>
+
+          <GoogleSignIn
+            text="signin_with"
+            onCredential={(credential) =>
+              void signIn(() => loginWithGoogle(credential), true)
+            }
+          />
 
           <p className="signup-prompt">
             Don’t have an account? <Link href="/register">Sign up</Link>
