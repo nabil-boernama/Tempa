@@ -51,6 +51,9 @@ services:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
+        # Client ID Google bukan rahasia (ikut terkirim di JavaScript halaman).
+        # .env.local tidak ikut build Docker, jadi nilainya harus diteruskan di sini.
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: 349220931664-a2kq1hderca0mi8f0vk5qq744ss7rq70.apps.googleusercontent.com
     ports:
       - "3000:3000"
     depends_on:
