@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchProfile } from "@/lib/profile";
+import { isAdmin } from "@/lib/admin";
 import { logout, useSession } from "@/lib/session";
 
 type IconName =
@@ -285,6 +286,13 @@ export default function DashboardPage() {
         </nav>
 
         <div className="dashboard-sidebar-bottom">
+          {isAdmin(session.account.role) ? (
+            <Link href="/admin">
+              <Icon name="settings" />
+              <span>Panel Admin</span>
+            </Link>
+          ) : null}
+
           <Link href="/settings">
             <Icon name="settings" />
             <span>Settings</span>

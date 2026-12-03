@@ -1,7 +1,17 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import JSON, DateTime, ForeignKey, LargeBinary, String, Text, Uuid, func
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    LargeBinary,
+    String,
+    Text,
+    Uuid,
+    func,
+    true,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -17,6 +27,9 @@ class User(Base):
     # Kosong untuk akun yang hanya login lewat Google.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
+    # "user", "admin" (kurasi lowongan, FR-9), atau "super_admin" (juga kelola role
+    # dan baca audit log). Super admin pertama ditetapkan lewat `python -m app.admin_cli`.
+    role: Mapped[str] = mapped_column(String(16), default="user", server_default="user")
 
 
 class Profile(Base):
@@ -62,3 +75,22 @@ class CuratedJob(Base):
     application_deadline: Mapped[date]
     source_url: Mapped[str] = mapped_column(Text)
     verified_on: Mapped[date]
+    # Lowongan nonaktif disembunyikan dari katalog publik tanpa dihapus.
+    active: Mapped[bool] = mapped_column(default=True, server_default=true())
+
+
+class AuditLog(Base):
+    """Jejak setiap perubahan dari panel admin dan CLI admin; tidak pernah diubah."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Kosong untuk perubahan dari CLI, atau bila akun pelakunya sudah dihapus.
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Salinan email pelaku saat itu, supaya log tetap terbaca bila akunnya berubah.
+    actor_email: Mapped[str] = mapped_column(String(254))
+    action: Mapped[str] = mapped_column(String(40), index=True)
+    target_type: Mapped[str] = mapped_column(String(20))
+    target_id: Mapped[str] = mapped_column(String(64))
+    details: Mapped[dict] = mapped_column(JSON)
