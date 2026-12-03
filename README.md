@@ -1,47 +1,73 @@
 # Tempa
-Aplikasi web persiapan karier yang menggabungkan analisis skill gap dan simulasi wawancara berbasis suara dengan AI dalam satu alur.
 
-Kelompok Claude Final Boss<br>
-Ketua Kelompok: Axel Urwawuska Atarubby – 24/545465/TK/60670 <br>
-Anggota 1: Muhammad Nabil Fitriansyah Boernama - 24/545232/TK/60628<br>
-Anggota 2: Yuki Shafa Maheswari - 24/545600/TK/60708<br>
+Tempa membantu mahasiswa dan lulusan baru mempersiapkan lamaran magang. Pengguna dapat mengunggah CV, membandingkan skill dengan satu lowongan, lalu berlatih wawancara berbahasa Indonesia dan mendapat umpan balik.
 
----
-## Struktur Repo
+[Buka aplikasi Tempa](https://tempa-16.southeastasia.cloudapp.azure.com/) · [Dokumentasi API](https://tempa-16.southeastasia.cloudapp.azure.com/docs) · [Dokumentasi proyek dan panduan demo](https://nabil-boernama.github.io/Tempa/)
 
-| Folder | Isi |
+## Tim
+
+Kelompok Claude Final Boss, Senior Project TI DTETI UGM.
+
+| Nama | NIM |
 | :--- | :--- |
-| `frontend/` | Next.js 16 (App Router, TypeScript, Tailwind v4), dikelola dengan Bun |
-| `backend/` | FastAPI (Python 3.12), dikelola dengan uv |
-| `docs/` | Dokumen desain produk, dipublikasikan via GitHub Pages |
+| Axel Urwawuska Atarubby (ketua) | 24/545465/TK/60670 |
+| Muhammad Nabil Fitriansyah Boernama | 24/545232/TK/60628 |
+| Yuki Shafa Maheswari | 24/545600/TK/60708 |
 
-## Menjalankan Lokal
+## Fitur backend
 
-Prasyarat: [Bun](https://bun.sh) dan [uv](https://docs.astral.sh/uv/).
+- **CV dan katalog lowongan.** Ekstraksi skill, pengalaman, dan pendidikan dari PDF, konfirmasi hasil ekstraksi, serta akses ke lowongan kurasi.
+- **Matching dan skill gap.** Skor menggabungkan 60% kemiripan embedding dan 40% kecocokan skill. Hasilnya mencakup skill yang cocok, skill yang masih kurang, dan saran latihan.
+- **Gladi wawancara.** Azure Speech membacakan pertanyaan dan mentranskripsikan jawaban. Backend menilai transkrip berdasarkan struktur, relevansi, kedalaman teknis, dan hasil terukur.
 
-**Backend** (http://localhost:8000)
+## Stack teknologi
 
-```bash
-cd backend
-cp .env.example .env
-uv sync
-uv run uvicorn app.main:app --reload
+| Bagian | Teknologi |
+| :--- | :--- |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, Bun |
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, uv |
+| Database | PostgreSQL 16 dengan image pgvector |
+| Penyimpanan CV | Azure Blob Storage, Azurite untuk pengembangan lokal |
+| AI dan audio | Azure OpenAI, Azure Speech |
+| Hosting dan CI | VM Azure DTETI, Docker Compose, Caddy, GitHub Actions |
+
+## Struktur folder
+
+```text
+backend/     API, model data, migrasi, dan tes
+frontend/    Antarmuka web
+docs/        Dokumentasi proyek dan panduan demo
+deploy/      Docker Compose produksi dan konfigurasi Caddy
+infra/azure/ Panduan dan konfigurasi VM Azure
+.github/    Workflow CI
 ```
 
-**Frontend** (http://localhost:3000)
+## Menjalankan secara lokal
+
+Siapkan Docker dan Docker Compose. Dari root repositori, buat `backend/.env` dari template jika file tersebut belum ada.
 
 ```bash
-cd frontend
-cp .env.example .env.local
-bun install
-bun dev
+test -f backend/.env || cp backend/.env.example backend/.env
 ```
 
-Halaman utama menampilkan status koneksi ke `GET /health` backend. Kalau frontend jalan di port selain 3000, tambahkan origin-nya ke `CORS_ORIGINS` di `backend/.env`.
-
-**Cek sebelum push** (sama dengan CI)
+Isi `JWT_SECRET` dengan nilai acak dari `openssl rand -hex 32`. Untuk menguji fitur AI dan audio, isi konfigurasi Azure OpenAI dan Azure Speech sesuai [template backend](backend/.env.example). Simpan kredensial di file `.env` lokal.
 
 ```bash
-cd frontend && bun run lint && bun run build
-cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
+docker compose up --build
+```
+
+Compose menjalankan frontend, backend, PostgreSQL, dan Azurite untuk penyimpanan CV lokal. Backend menjalankan migrasi saat dimulai. Buka [frontend lokal](http://localhost:3000) atau [Swagger lokal](http://localhost:8000/docs).
+
+## Deployment dan demo
+
+Tempa di-host pada satu VM Azure DTETI. Frontend Next.js, backend FastAPI, dan PostgreSQL berjalan di Docker Compose. Caddy menyediakan akses HTTPS, sementara file CV disimpan di Azure Blob Storage.
+
+- [Panduan deployment VM](infra/azure/README.md)
+- [Status MVP dan alur demonstrasi](docs/index.md#6-status-mvp-dan-panduan-demo)
+
+## Pemeriksaan sebelum push
+
+```bash
+(cd frontend && bun run lint && bun run build)
+(cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest)
 ```

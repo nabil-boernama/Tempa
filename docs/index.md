@@ -20,6 +20,8 @@
 - **Nama Produk:** Tempa
 - **Jenis Produk:** Aplikasi Web Persiapan Karier Berbasis AI (_AI Career Preparation Web App_)
 
+[Lihat status MVP dan panduan demo](#6-status-mvp-dan-panduan-demo).
+
 ---
 
 ## 2. Latar Belakang & Permasalahan
@@ -171,3 +173,39 @@ kualitas database lowongan agar matching tetap relevan.
 | UAT 10 mhs + gladi demo (M5) | | | | | | | | | | | X | X |
 
 ---
+
+## 6. Status MVP dan Panduan Demo
+
+### Status Week 10
+
+Tempa dapat diakses melalui HTTPS pada VM Azure DTETI. VM menjalankan frontend, backend, PostgreSQL, dan Caddy dengan Docker Compose. PDF CV disimpan di Azure Blob Storage. Backend menggunakan Azure OpenAI untuk ekstraksi CV, matching, dan evaluasi jawaban, serta Azure Speech untuk transkripsi dan sintesis suara.
+
+[Buka Tempa](https://tempa-16.southeastasia.cloudapp.azure.com/) · [Buka dokumentasi API](https://tempa-16.southeastasia.cloudapp.azure.com/docs)
+
+Halaman aplikasi masih menampilkan halaman awal sementara integrasi frontend dilanjutkan. Alur backend di bawah dapat dicoba di Swagger. Gunakan akun, CV, dan rekaman fiktif untuk demo.
+
+| Fitur | Hasil yang dapat ditunjukkan |
+| :--- | :--- |
+| Ekstraksi CV | CV PDF menghasilkan daftar skill, pengalaman, dan pendidikan yang bisa diperiksa dan dikonfirmasi pengguna. |
+| Matching dan skill gap | CV terkonfirmasi dibandingkan dengan satu lowongan. Skor menggabungkan 60% kemiripan embedding dan 40% kecocokan skill. Respons memuat skill yang cocok, skill yang belum terpenuhi, dan saran latihan. |
+| Wawancara suara | Teks pertanyaan disintesis menjadi MP3. File audio WAV atau MP3 dapat ditranskripsikan ke bahasa Indonesia. |
+| Penilaian jawaban | Transkrip dinilai otomatis dari empat aspek, yaitu struktur, relevansi, kedalaman teknis, dan hasil terukur. Penilaian kelancaran otomatis memerlukan analisis audio yang masih dalam rencana pengembangan. |
+
+### Menjalankan versi lokal
+
+1. Siapkan Docker dan Docker Compose. Dari root repositori, salin `backend/.env.example` ke `backend/.env` jika file tersebut belum ada. Isi `JWT_SECRET` dan konfigurasi Azure OpenAI untuk deployment chat dan embedding, serta endpoint, region, dan key Azure Speech.
+2. Jalankan perintah berikut. Compose menyiapkan PostgreSQL dan Azurite, lalu backend menjalankan migrasi sebelum menerima request.
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Buka aplikasi lokal di `http://localhost:3000` atau Swagger di `http://localhost:8000/docs`. Cek `GET /api/health` untuk memastikan backend merespons. Gunakan akun dan CV fiktif untuk demo.
+
+### Alur demonstrasi backend
+
+1. **Masuk dengan akun demo.** Daftar dengan `POST /api/auth/register` atau masuk dengan `POST /api/auth/login`. Gunakan `access_token` pada tombol **Authorize** di Swagger.
+2. **Unggah dan konfirmasi CV.** Unggah PDF yang teksnya bisa diseleksi lewat `POST /api/cvs`. Ambil `id` dan salin isi objek `extracted` sebagai body `PUT /api/cvs/{cv_id}/extraction`. Periksa bahwa respons menunjukkan `confirmed: true`.
+3. **Tunjukkan skill gap.** Kirim `cv_id`, judul, deskripsi, dan `required_skills` ke `POST /api/matches`. Misalnya, gunakan CV dengan Python dan Git serta lowongan yang meminta Python, Git, dan SQL. Tunjukkan skor, Python dan Git sebagai skill yang cocok, lalu SQL sebagai skill yang bisa dilatih.
+4. **Jalankan satu giliran wawancara.** Kirim teks pertanyaan ke `POST /api/speech/synthesis` dan putar file MP3 hasilnya. Jika pemutar di Swagger tidak berjalan, simpan respons sebagai MP3 dan putar lewat pemutar audio. Rekam satu jawaban lalu unggah WAV atau MP3 ke `POST /api/speech/transcriptions`.
+5. **Tampilkan umpan balik.** Kirim `job_title`, `question`, dan `transcript` ke `POST /api/interviews/evaluations`. Tunjukkan `assessed_aspects: 4`, skor keseluruhan, dan umpan balik per aspek.
