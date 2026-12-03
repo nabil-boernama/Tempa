@@ -33,7 +33,11 @@ def jakarta_today() -> date:
 
 @router.get("", response_model=list[JobListing])
 def list_jobs(db: Db, include_archived: bool = False) -> list[CuratedJob]:
-    query = select(CuratedJob).order_by(CuratedJob.application_deadline.desc(), CuratedJob.id)
+    query = (
+        select(CuratedJob)
+        .where(CuratedJob.active)
+        .order_by(CuratedJob.application_deadline.desc(), CuratedJob.id)
+    )
     if not include_archived:
         today = jakarta_today()
         query = query.where(
