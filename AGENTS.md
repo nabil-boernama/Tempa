@@ -1,0 +1,55 @@
+# Tempa — panduan untuk agent AI dan anggota tim
+
+Aplikasi web persiapan karier untuk mahasiswa: CV → skill gap terhadap lowongan → gladi wawancara AI.
+Proyek Senior Project TI UGM, Kelompok 16 (Axel `Lexirieru`, Nabil `nabil-boernama`, Yuki `yuukiiiss`).
+Spesifikasi produk (sumber kebenaran requirement FR-1..FR-9): `docs/index.md`.
+
+## Struktur
+- `backend/` FastAPI + SQLAlchemy + Alembic (Python 3.12, uv). Lihat `backend/AGENTS.md`.
+- `frontend/` Next.js 16 + React 19 + TypeScript (Bun). Lihat `frontend/AGENTS.md`.
+- `docs/` GitHub Pages (Jekyll). Lihat `docs/AGENTS.md`.
+- `deploy/` Compose produksi, Caddyfile, `auto-deploy.sh`, unit systemd.
+- `infra/azure/` panduan VM Azure DTETI.
+
+## Aturan kerja tim (wajib)
+- Selalu `git fetch` dan cek commit/PR terbaru dari tim sebelum push, PR, atau merge.
+- Jangan push ke `main`, merge, atau deploy tanpa persetujuan Axel untuk aksi itu.
+- Sebelum push: jalankan tes integrasi dan load test lokal untuk jalur yang diubah; laporkan hasilnya.
+- Commit kecil, pesan `feat:`/`fix:`/`docs:`/`test:`. Jangan pernah commit `.env` atau file `*.db`.
+- Teks UI untuk pengguna dalam Bahasa Indonesia.
+- Perbarui `AGENTS.md`/`CLAUDE.md` di root dan di folder terkait setiap ada perubahan arsitektur,
+  perintah, atau aturan.
+
+## Pemeriksaan sebelum push (sama dengan CI)
+```bash
+(cd frontend && bun run lint && bun run build)
+(cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest)
+```
+CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + build), Backend (lint + test).
+
+## Produksi
+- VM Azure `reguler-kelompok-16` (resource group `Resource_Group_16-18`), URL
+  https://tempa-16.southeastasia.cloudapp.azure.com. Aturan lab: satu VM Standard_B2ls_v2, disk ≤ 32 GiB,
+  hanya dinyalakan mulai H-1 presentasi; resource di luar aturan dimatikan asisten.
+- Auto-deploy: systemd timer tiap 30 detik menjalankan `deploy/auto-deploy.sh`; jika `main` punya commit
+  baru dan job CI Backend + Frontend sukses, checkout `/opt/tempa` di-fast-forward lalu stack di-build ulang.
+  Backend menjalankan `alembic upgrade head` saat start. Rahasia di `/opt/tempa/deploy/.env` (tidak di-commit).
+- SSH dibatasi per IP di NSG; untuk pemeriksaan read-only pakai
+  `az vm run-command invoke -g Resource_Group_16-18 -n reguler-kelompok-16 --command-id RunShellScript --scripts '...'`
+  (git di `/opt/tempa` perlu `git -c safe.directory=/opt/tempa ...`).
+- Produksi diperlakukan read-only kecuali ada persetujuan eksplisit.
+
+## Status fitur (per 4 Des 2026)
+- Live di `main`/prod: akun email/password + Google dengan nama lengkap, verifikasi email dan lupa
+  password (SMTP Gmail), profil + Edit Profile, Settings, My CV (upload, ekstraksi AI, konfirmasi, hapus),
+  katalog lowongan + detail, My Jobs (simpan/sudah melamar, lowongan mandiri dari teks/tautan, laporan),
+  Skill Analysis (hasil matching terakhir disimpan per lowongan di server), dashboard data asli, sesi
+  wawancara 8 pertanyaan + report card + riwayat, panel admin (lowongan, laporan + pelapor, pengguna &
+  role, audit log).
+- AI: Azure OpenAI deployment `tempa-chat` (gpt-5.4-mini) dan `tempa-embedding`
+  (text-embedding-3-small); Azure Speech untuk baca pertanyaan dan jawaban suara.
+- Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
+  tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Interview History
+  dan Mock Interview versi Figma terbaru Yuki.
+- Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
+  verifikasi/reset membalas 503 (pendaftaran tetap jalan).
