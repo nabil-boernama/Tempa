@@ -16,6 +16,7 @@ type IconName =
   | "profile"
   | "file"
   | "briefcase"
+  | "saved"
   | "chart"
   | "interview"
   | "history"
@@ -48,6 +49,12 @@ function Icon({ name }: { name: IconName }) {
       <>
         <rect x="3" y="7" width="18" height="14" rx="2" />
         <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" />
+      </>
+    ),
+    saved: (
+      <>
+        <path d="M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z" />
+        <path d="m9 10 2 2 4-4" />
       </>
     ),
     chart: (
@@ -104,6 +111,7 @@ const navigation = [
   { label: "My Profile", href: "/my-profile", icon: "profile" as const },
   { label: "My CV", href: "/my-cv", icon: "file" as const },
   { label: "Job Vacancies", href: "/job-vacancies", icon: "briefcase" as const },
+  { label: "My Jobs", href: "/my-jobs", icon: "saved" as const },
   { label: "Skill Analysis", href: "/skill-analysis", icon: "chart" as const },
   { label: "Mock Interview", href: "/mock-interview", icon: "interview" as const },
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
@@ -458,45 +466,45 @@ export default function MyProfilePage() {
 
         {/* PROFILE INFORMATION */}
         {!editing && !loading && !loadError && (
-        <section className="profile-info-grid">
-          <InfoCard
-            title="Personal Information"
-            subtitle="Your basic personal details"
-            status={personalComplete ? "Complete" : "Incomplete"}
-          >
-            <InfoRow label="Full Name" value={profile.fullName || "Not provided"} />
-            <InfoRow label="Email Address" value={profile.email || "Not provided"} />
-          </InfoCard>
+          <section className="profile-info-grid">
+            <InfoCard
+              title="Personal Information"
+              subtitle="Your basic personal details"
+              status={personalComplete ? "Complete" : "Incomplete"}
+            >
+              <InfoRow label="Full Name" value={profile.fullName || "Not provided"} />
+              <InfoRow label="Email Address" value={profile.email || "Not provided"} />
+            </InfoCard>
 
-          <InfoCard
-            title="Academic Information"
-            subtitle="Your academic details"
-            status={academicComplete ? "Complete" : "Incomplete"}
-          >
-            <InfoRow label="University" value={profile.university || "Not provided"} />
-            <InfoRow label="Major" value={profile.major || "Not provided"} />
-            <InfoRow label="Semester" value={profile.semester || "Not provided"} />
-          </InfoCard>
+            <InfoCard
+              title="Academic Information"
+              subtitle="Your academic details"
+              status={academicComplete ? "Complete" : "Incomplete"}
+            >
+              <InfoRow label="University" value={profile.university || "Not provided"} />
+              <InfoRow label="Major" value={profile.major || "Not provided"} />
+              <InfoRow label="Semester" value={profile.semester || "Not provided"} />
+            </InfoCard>
 
-          <InfoCard
-            title="Career Preferences"
-            subtitle="Your professional goals and interests"
-            status={careerComplete ? "Complete" : "Incomplete"}
-          >
-            <InfoRow
-              label="Career Interests"
-              value={
-                profile.careerInterests.length > 0
-                  ? profile.careerInterests.join(", ")
-                  : "Not provided"
-              }
-            />
-            <InfoRow
-              label="6-Month Target"
-              value={profile.sixMonthTarget || "Not provided"}
-            />
-          </InfoCard>
-        </section>
+            <InfoCard
+              title="Career Preferences"
+              subtitle="Your professional goals and interests"
+              status={careerComplete ? "Complete" : "Incomplete"}
+            >
+              <InfoRow
+                label="Career Interests"
+                value={
+                  profile.careerInterests.length > 0
+                    ? profile.careerInterests.join(", ")
+                    : "Not provided"
+                }
+              />
+              <InfoRow
+                label="6-Month Target"
+                value={profile.sixMonthTarget || "Not provided"}
+              />
+            </InfoCard>
+          </section>
         )}
       </section>
     </main>
