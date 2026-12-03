@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -67,10 +67,16 @@ class JobInput(JobDraft):
     status: JobStatus = "saved"
 
 
+class SavedMatch(MatchResult):
+    cv_id: UUID
+    analyzed_at: datetime
+
+
 class JobDetails(JobInput):
     id: UUID
     created_at: datetime
     catalog_id: str | None
+    last_match: SavedMatch | None = None
 
 
 class JobProgress(BaseModel):
@@ -200,6 +206,7 @@ def update_personal_job(job_id: UUID, data: JobInput, user: CurrentUser, db: Db)
     job = get_personal_job(db, user.id, job_id)
     for name, value in data.model_dump(mode="json").items():
         setattr(job, name, value)
+    job.last_match = None  # isi lowongan berubah, hasil matching lama tidak berlaku lagi
     db.commit()
     return job
 
@@ -226,7 +233,7 @@ def match_personal_job(job_id: UUID, data: JobMatch, user: CurrentUser, db: Db) 
     job = get_personal_job(db, user.id, job_id)
     if not job.required_skills or not job.description:
         raise HTTPException(422, "Lengkapi deskripsi dan skill lowongan sebelum matching.")
-    return match(
+    result = match(
         JobRequirements(
             cv_id=data.cv_id,
             title=job.title,
@@ -236,6 +243,13 @@ def match_personal_job(job_id: UUID, data: JobMatch, user: CurrentUser, db: Db) 
         user,
         db,
     )
+    # match() mengakhiri transaksi sebelum memanggil Azure; ambil ulang lalu simpan hasilnya.
+    job = get_personal_job(db, user.id, job_id)
+    job.last_match = SavedMatch(
+        **result.model_dump(), cv_id=data.cv_id, analyzed_at=datetime.now(UTC)
+    ).model_dump(mode="json")
+    db.commit()
+    return result
 
 
 @router.post("/{job_id}/report", status_code=204)
