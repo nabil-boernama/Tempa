@@ -1,0 +1,35 @@
+.db-progress-description p {
+  margin: 0;
+}
+
+.db-progress-description a {
+  color: #4969d8;
+  font-weight: 600;
+}
+
+.db-steps {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.db-steps li.done {
+  color: #027a48;
+}
+
+.db-empty {
+  margin: 0;
+  padding: 24px;
+  border-radius: 14px;
+  background: #fff;
+  color: #667085;
+  font-size: 13px;
+}
+
+.db-empty a {
+  color: #4969d8;
+  font-weight: 600;
+}

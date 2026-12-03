@@ -2,9 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { fetchProfile } from "@/lib/profile";
+import { fetchProfile, type Profile } from "@/lib/profile";
 import { isAdmin } from "@/lib/admin";
+import {
+  errorText,
+  formatDate,
+  getCv,
+  listCvs,
+  listJobs,
+  listMyJobs,
+  normalizeSkill,
+  pruneStoredMatches,
+  skillAnalysisHref,
+  type CuratedJob,
+  type CvDetails,
+  type CvSummary,
+  type StoredMatch,
+} from "@/lib/jobs";
 import { logout, useSession } from "@/lib/session";
+import "./dashboard-data.css";
 
 type IconName =
   | "dashboard"
@@ -133,28 +149,62 @@ const navigation = [
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
 ];
 
-const jobs = [
-  {
-    title: "UI/UX Design Intern",
-    company: "PT Kreatif Digital Indonesia",
-    tags: ["Internship", "Yogyakarta", "Hybrid"],
-    description:
-      "An opportunity to develop user-centered digital products and improve your design skills.",
-    deadline: "20 December 2026",
-    match: 85,
-    icon: "file" as const,
-  },
-  {
-    title: "Frontend Developer Intern",
-    company: "PT Teknologi Nusantara",
-    tags: ["Internship", "Indonesia", "Remote"],
-    description:
-      "Join the team to improve your coding and design skills.",
-    deadline: "30 December 2026",
-    match: 78,
-    icon: "building" as const,
-  },
-];
+// Kelengkapan CV yang jujur: empat langkah yang dibutuhkan matching, masing-masing 25%.
+type Readiness = { label: string; done: boolean }[];
+
+function readinessSteps(
+  profile: Profile | null,
+  cvs: CvSummary[],
+  confirmed: CvDetails | null,
+): Readiness {
+  const extracted = confirmed?.extracted;
+  return [
+    { label: "Profil diisi", done: Boolean(profile) },
+    { label: "CV diunggah", done: cvs.length > 0 },
+    { label: "Hasil ekstraksi CV dikonfirmasi", done: Boolean(confirmed) },
+    {
+      label: "CV memuat skill serta pengalaman atau pendidikan",
+      done: Boolean(
+        extracted &&
+          extracted.skills.length > 0 &&
+          (extracted.experience.length > 0 || extracted.education.length > 0),
+      ),
+    },
+  ];
+}
+
+type Recommendation = {
+  job: CuratedJob;
+  overlap: number | null;
+  score: number | null;
+};
+
+// Rekomendasi tanpa memanggil AI: urut jumlah skill lowongan yang ada di CV terkonfirmasi,
+// lalu tenggat terdekat. Tanpa CV terkonfirmasi, urut tenggat terdekat saja.
+function recommend(
+  jobs: CuratedJob[],
+  confirmed: CvDetails | null,
+  matches: StoredMatch[],
+): Recommendation[] {
+  const owned = new Set((confirmed?.extracted.skills ?? []).map(normalizeSkill));
+  const scores = new Map(
+    matches.filter((item) => item.catalog_id).map((item) => [item.catalog_id, item.score]),
+  );
+  return jobs
+    .map((job) => ({
+      job,
+      overlap: confirmed
+        ? job.skill_tags.filter((skill) => owned.has(normalizeSkill(skill))).length
+        : null,
+      score: scores.get(job.id) ?? null,
+    }))
+    .sort(
+      (a, b) =>
+        (b.overlap ?? 0) - (a.overlap ?? 0) ||
+        a.job.application_deadline.localeCompare(b.job.application_deadline),
+    )
+    .slice(0, 2);
+}
 
 function ProgressCard({
   title,
@@ -163,16 +213,16 @@ function ProgressCard({
   description,
 }: {
   title: string;
-  percentage: number;
+  percentage: number | null;
   label: string;
-  description: string;
+  description: ReactNode;
 }) {
   return (
     <article className="dashboard-progress-card">
       <h2>{title}</h2>
 
       <div className="dashboard-progress-value">
-        <strong>{percentage}%</strong>
+        <strong>{percentage === null ? "–" : `${percentage}%`}</strong>
         <span>{label}</span>
       </div>
 
@@ -180,55 +230,57 @@ function ProgressCard({
         className="dashboard-progress-track"
         role="progressbar"
         aria-label={title}
-        aria-valuenow={percentage}
+        aria-valuenow={percentage ?? 0}
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <span style={{ width: `${percentage}%` }} />
+        <span style={{ width: `${percentage ?? 0}%` }} />
       </div>
 
-      <p>{description}</p>
+      <div className="db-progress-description">{description}</div>
     </article>
   );
 }
 
-function JobCard({ job }: { job: (typeof jobs)[number] }) {
+function JobCard({ item }: { item: Recommendation }) {
+  const { job, overlap, score } = item;
   return (
     <article className="dashboard-job-card">
       <div className="dashboard-company-mark">
-        <Icon name={job.icon} />
+        <Icon name="building" />
       </div>
 
       <div className="dashboard-job-main">
         <div className="dashboard-job-topline">
           <div>
             <h3>{job.title}</h3>
-            <p className="dashboard-company-name">{job.company}</p>
+            <p className="dashboard-company-name">{job.organization}</p>
           </div>
 
-          <span className="dashboard-match-badge">
-            {job.match}% Match
-          </span>
+          {score !== null ? (
+            <span className="dashboard-match-badge">{score}% Match</span>
+          ) : overlap !== null ? (
+            <span className="dashboard-match-badge">
+              {overlap}/{job.skill_tags.length} skill cocok
+            </span>
+          ) : null}
         </div>
 
         <div className="dashboard-job-tags">
-          {job.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
+          <span>{job.location}</span>
+          {job.unit ? <span>{job.unit}</span> : null}
         </div>
 
-        <p className="dashboard-job-description">
-          {job.description}
-        </p>
+        <p className="dashboard-job-description">{job.description}</p>
 
         <div className="dashboard-job-footer">
           <span className="dashboard-deadline">
             <Icon name="calendar" />
-            Deadline: {job.deadline}
+            Deadline: {formatDate(job.application_deadline)}
           </span>
 
           <Link
-            href="/job-vacancies"
+            href={`/job-vacancies/${encodeURIComponent(job.id)}`}
             className="dashboard-details-link"
           >
             View Details →
@@ -239,15 +291,58 @@ function JobCard({ job }: { job: (typeof jobs)[number] }) {
   );
 }
 
+type Overview = {
+  steps: Readiness;
+  recommendations: Recommendation[];
+  best: StoredMatch | null;
+  analyses: number;
+};
+
 export default function DashboardPage() {
   const session = useSession();
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [overviewError, setOverviewError] = useState("");
 
   useEffect(() => {
     if (!session) return;
-    fetchProfile(session.token)
-      .then((profile) => setProfileName(profile?.name ?? null))
-      .catch(() => setProfileName(null));
+    let active = true;
+    async function load(token: string, accountId: string) {
+      const [profile, cvs, openJobs, mine] = await Promise.all([
+        fetchProfile(token),
+        listCvs(token),
+        listJobs(false),
+        listMyJobs(token),
+      ]);
+      const latest = cvs.find((cv) => cv.confirmed);
+      const confirmed = latest ? await getCv(token, latest.id) : null;
+      const matches = pruneStoredMatches(accountId, new Set(mine.map((job) => job.id)));
+      const best = matches.reduce<StoredMatch | null>(
+        (top, item) => (top === null || item.score > top.score ? item : top),
+        null,
+      );
+      return {
+        profileName: profile?.name ?? null,
+        overview: {
+          steps: readinessSteps(profile, cvs, confirmed),
+          recommendations: recommend(openJobs, confirmed, matches),
+          best,
+          analyses: matches.length,
+        },
+      };
+    }
+    load(session.token, session.account.id)
+      .then((result) => {
+        if (!active) return;
+        setProfileName(result.profileName);
+        setOverview(result.overview);
+      })
+      .catch((error) => {
+        if (active) setOverviewError(errorText(error));
+      });
+    return () => {
+      active = false;
+    };
   }, [session]);
 
   // Jangan tampilkan apa pun sebelum sesi dicek, supaya halaman tidak sempat terlihat tanpa login.
@@ -255,6 +350,8 @@ export default function DashboardPage() {
 
   const firstName =
     profileName?.split(" ")[0] || session.account.email.split("@")[0];
+  const doneSteps = overview?.steps.filter((step) => step.done).length ?? 0;
+  const completion = overview ? doneSteps * 25 : null;
 
   return (
     <main className="dashboard-page">
@@ -321,16 +418,53 @@ export default function DashboardPage() {
         >
           <ProgressCard
             title="CV Completion"
-            percentage={80}
+            percentage={completion}
             label="Completed"
-            description="Your CV is almost ready. Complete the remaining sections."
+            description={
+              overview ? (
+                <>
+                  <p>
+                    {doneSteps === 4
+                      ? "CV kamu siap dipakai untuk analisis kecocokan."
+                      : "Tiap langkah bernilai 25%."}{" "}
+                    {doneSteps < 4 ? <Link href="/my-cv">Lengkapi di My CV</Link> : null}
+                  </p>
+                  <ul className="db-steps">
+                    {overview.steps.map((step) => (
+                      <li key={step.label} className={step.done ? "done" : ""}>
+                        {step.done ? "✓" : "○"} {step.label}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>{overviewError || "Memuat data CV..."}</p>
+              )
+            }
           />
 
           <ProgressCard
             title="Skill Match"
-            percentage={75}
-            label="Average Match"
-            description="Your skills match several internship opportunities."
+            percentage={overview?.best ? overview.best.score : null}
+            label="Best Match"
+            description={
+              !overview ? (
+                <p>{overviewError || "Memuat hasil analisis..."}</p>
+              ) : overview.best ? (
+                <p>
+                  Skor tertinggi dari {overview.analyses} analisis:{" "}
+                  <Link href={skillAnalysisHref(overview.best.job_id)}>
+                    {overview.best.title}
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <p>
+                  Belum ada analisis kecocokan.{" "}
+                  <Link href="/skill-analysis">Analisis lowongan di Skill Analysis</Link>.
+                </p>
+              )
+            }
           />
         </section>
 
@@ -338,14 +472,24 @@ export default function DashboardPage() {
           <div className="dashboard-section-heading">
             <h2>Recommended Jobs</h2>
             <p>
-              Internship opportunities selected based on your profile and skills.
+              Lowongan yang masih dibuka, diurutkan dari skill yang cocok dengan CV terkonfirmasi
+              lalu tenggat terdekat.
             </p>
           </div>
 
           <div className="dashboard-jobs-grid">
-            {jobs.map((job) => (
-              <JobCard key={job.title} job={job} />
-            ))}
+            {!overview ? (
+              <p className="db-empty">{overviewError || "Memuat lowongan..."}</p>
+            ) : overview.recommendations.length > 0 ? (
+              overview.recommendations.map((item) => (
+                <JobCard key={item.job.id} item={item} />
+              ))
+            ) : (
+              <p className="db-empty">
+                Belum ada lowongan yang dibuka saat ini.{" "}
+                <Link href="/job-vacancies">Lihat semua lowongan</Link>
+              </p>
+            )}
           </div>
         </section>
 
