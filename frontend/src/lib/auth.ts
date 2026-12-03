@@ -35,8 +35,8 @@ function postJson<T>(path: string, data: unknown, messages: ErrorMessages) {
 export async function login(email: string, password: string) {
   return (
     await postJson<Token>("/api/auth/login", { email, password }, {
-      401: "Incorrect email or password.",
-      422: "Please enter a valid email address.",
+      401: "Email atau kata sandi salah.",
+      422: "Masukkan alamat email yang valid.",
     })
   ).access_token;
 }
@@ -44,8 +44,8 @@ export async function login(email: string, password: string) {
 export async function register(email: string, password: string) {
   return (
     await postJson<Token>("/api/auth/register", { email, password }, {
-      409: "This email is already registered. Sign in instead.",
-      422: "Please enter a valid email address and a password of at least 8 characters.",
+      409: "Email ini sudah terdaftar. Silakan masuk.",
+      422: "Masukkan email yang valid dan kata sandi minimal 8 karakter.",
     })
   ).access_token;
 }
@@ -53,10 +53,10 @@ export async function register(email: string, password: string) {
 export async function loginWithGoogle(credential: string) {
   return (
     await postJson<Token>("/api/auth/google", { credential }, {
-      401: "Google sign-in failed. Please try again.",
-      403: "Your Google email address is not verified.",
-      409: "This email is already registered with a password. Sign in with your email and password.",
-      503: "Google sign-in is not available right now. Please try again later.",
+      401: "Login Google gagal. Coba lagi.",
+      403: "Email akun Google kamu belum terverifikasi.",
+      409: "Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi.",
+      503: "Login Google sedang tidak tersedia. Coba lagi nanti.",
     })
   ).access_token;
 }
@@ -65,6 +65,6 @@ export function fetchAccount(token: string) {
   return apiFetch<Account>(
     "/api/auth/me",
     { headers: { Authorization: `Bearer ${token}` } },
-    { 401: "Your session has expired. Please sign in again." },
+    { 401: "Sesi kamu sudah berakhir. Silakan masuk lagi." },
   );
 }

@@ -54,8 +54,8 @@ export function GoogleSignIn({ text, onCredential }: Props) {
       size: "large",
       text,
       shape: "pill",
-      // Ikuti bahasa halaman (Inggris), bukan bahasa browser.
-      locale: "en",
+      // Ikuti bahasa aplikasi, bukan bahasa browser.
+      locale: "id",
       width: buttonRef.current.offsetWidth || 320,
     });
   }, [loaded, text]);
@@ -71,7 +71,7 @@ export function GoogleSignIn({ text, onCredential }: Props) {
         onReady={() => setLoaded(true)}
       />
       <div className="auth-divider" aria-hidden="true">
-        <span>or</span>
+        <span>atau</span>
       </div>
       <div ref={buttonRef} className="google-button" />
     </>

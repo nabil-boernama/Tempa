@@ -22,7 +22,7 @@ export default function LoginPage() {
       saveToken(await getToken(), remember);
       router.push("/dashboard");
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "Sign-in failed. Please try again.");
+      setMessage(error instanceof ApiError ? error.message : "Gagal masuk. Coba lagi.");
       setSubmitting(false);
     }
   }

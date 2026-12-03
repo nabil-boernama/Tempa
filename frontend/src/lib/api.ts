@@ -11,15 +11,15 @@ export class ApiError extends Error {
 }
 
 // Pesan untuk pengguna dipetakan dari kode status, bukan dari `detail` backend,
-// supaya bahasanya mengikuti UI (Inggris).
+// supaya bahasanya konsisten dengan UI (Bahasa Indonesia).
 export type ErrorMessages = Partial<Record<number, string>>;
 
 function errorMessage(status: number, messages: ErrorMessages): string {
   const message = messages[status];
   if (message) return message;
-  if (status === 422) return "Please check the details you entered and try again.";
-  if (status >= 500) return "Something went wrong on our side. Please try again in a moment.";
-  return "Request failed. Please try again.";
+  if (status === 422) return "Periksa kembali data yang kamu isi.";
+  if (status >= 500) return "Server sedang bermasalah. Coba lagi sebentar lagi.";
+  return "Permintaan gagal. Coba lagi.";
 }
 
 export async function apiFetch<T>(
@@ -31,7 +31,7 @@ export async function apiFetch<T>(
   try {
     response = await fetch(`${API_URL}${path}`, init);
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection and try again.", 0);
+    throw new ApiError("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.", 0);
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(errorMessage(response.status, messages), response.status);

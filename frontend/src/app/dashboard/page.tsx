@@ -26,7 +26,7 @@ export default function DashboardPage() {
           router.replace("/login");
           return;
         }
-        setError(err instanceof ApiError ? err.message : "Couldn't load your account.");
+        setError(err instanceof ApiError ? err.message : "Gagal memuat akun.");
       });
   }, [router]);
 
@@ -42,8 +42,8 @@ export default function DashboardPage() {
           TEMPA.
         </Link>
         <header className="login-heading">
-          <h2>{account ? "You're signed in" : "Loading your account…"}</h2>
-          {account && <p>Signed in as {account.email}</p>}
+          <h2>{account ? "Kamu sudah masuk" : "Memuat akun…"}</h2>
+          {account && <p>Masuk sebagai {account.email}</p>}
         </header>
         {error && (
           <p className="login-message register-message error" role="alert">
@@ -51,7 +51,7 @@ export default function DashboardPage() {
           </p>
         )}
         <button type="button" className="login-submit" onClick={signOut}>
-          Sign Out
+          Keluar
         </button>
       </section>
     </main>
