@@ -186,7 +186,6 @@ function EntryList({ items, empty }: { items: string[]; empty: string }) {
 function UploadProgress({ phase, fileName }: { phase: UploadPhase; fileName: string }) {
   return (
     <CvScanAnimation
-      key={phase.stage}
       fileName={fileName}
       uploadPercent={phase.stage === "uploading" ? phase.percent : null}
     />

@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import "./cv-scan.css";
 
-// Animasi "kertas dipindai" saat CV (atau dokumen lain) sedang diekstrak AI.
-// Gaya visual diadaptasi dari SceneDocScan/SceneCv di halaman landing, tetapi CSS-nya
-// berdiri sendiri (prefix `cvs-`) agar landing dan aplikasi bisa berubah terpisah.
-// Animasi ini tidak tahu progres sebenarnya: tidak ada persentase palsu, dan langkah
-// terakhir ditahan sampai pemanggil melepas komponen.
+// Animasi menunggu saat CV diunggah dan diekstrak AI. Tata letaknya mengikuti adegan
+// "Hasil ekstraksi" (SceneDocScan) di halaman Fitur: kertas dipindai di kiri, baris hasil di
+// kanan. CSS berdiri sendiri (prefix `cvs-`) agar landing dan aplikasi bisa berubah terpisah.
+// Selama menunggu, hasil asli belum ada: nilai tiap baris berupa placeholder berkilau (bukan
+// data contoh), dan tidak ada persentase palsu untuk tahap ekstraksi.
 
 export type CvScanStep = { at: number; text: string };
 
@@ -19,11 +19,14 @@ export const CV_SCAN_STEPS: CvScanStep[] = [
   { at: 50, text: "Masih memproses, CV yang panjang bisa butuh waktu lebih lama…" },
 ];
 
-const LINE_WIDTHS = [92, 78, 85, 64, 88, 72, 58, 80];
-const CHIP_WIDTHS = [64, 86, 52, 74, 96, 60];
+const FIELDS = ["Pendidikan", "Pengalaman", "Keterampilan", "Bahasa"];
+const VALUE_WIDTHS = [150, 118, 92, 128];
+const LINE_WIDTHS = [55, 92, 81, 70, 88, 64, 77, 59, 84];
+
+const delay = (seconds: number) => ({ animationDelay: `${seconds}s` }) as CSSProperties;
 
 type Props = {
-  /** Nama file yang sedang diproses, ditampilkan di kertas. */
+  /** Nama file yang sedang diproses, ditampilkan di bawah kertas. */
   fileName?: string;
   /** Jika diisi, komponen menampilkan tahap unggah dengan persentase nyata dari XHR. */
   uploadPercent?: number | null;
@@ -31,8 +34,6 @@ type Props = {
   steps?: CvScanStep[];
   /** Petunjuk durasi di bawah status. */
   hint?: string;
-  /** Label kelompok chip placeholder. */
-  chipsLabel?: string;
 };
 
 export function CvScanAnimation({
@@ -40,7 +41,6 @@ export function CvScanAnimation({
   uploadPercent = null,
   steps = CV_SCAN_STEPS,
   hint = "Biasanya 10–40 detik. Jangan tutup halaman ini.",
-  chipsLabel = "Keterampilan",
 }: Props) {
   const uploading = uploadPercent !== null;
   const [elapsed, setElapsed] = useState(0);
@@ -54,75 +54,53 @@ export function CvScanAnimation({
     return () => window.clearInterval(timer);
   }, [uploading]);
 
-  const stepIndex = uploading
-    ? -1
-    : steps.reduce((found, step, index) => (elapsed >= step.at ? index : found), 0);
-  const dotIndex = Math.min(stepIndex, 3);
+  const stepIndex = steps.reduce((found, step, index) => (elapsed >= step.at ? index : found), 0);
   const statusText = uploading
     ? `Mengunggah PDF… ${uploadPercent}%`
     : (steps[stepIndex]?.text ?? "Memproses…");
 
   return (
     <div className={`cvs${uploading ? " is-uploading" : ""}`}>
-      <div className="cvs-stage" aria-hidden="true">
-        <div className="cvs-paper">
-          <div className="cvs-paper-head">
-            <span className="cvs-pdf">PDF</span>
-            <span className="cvs-filename" title={fileName}>
-              {fileName || "CV.pdf"}
-            </span>
-          </div>
-          <span className="cvs-title" />
-          <span className="cvs-subtitle" />
-          <span className="cvs-section" />
-          {LINE_WIDTHS.slice(0, 3).map((width, i) => (
-            <span key={`a${i}`} className="cvs-line" style={{ width: `${width}%` }} />
-          ))}
-          <span className="cvs-section" />
-          {LINE_WIDTHS.slice(3).map((width, i) => (
-            <span key={`b${i}`} className="cvs-line" style={{ width: `${width}%` }} />
-          ))}
-          {!uploading && <span className="cvs-laser" />}
-        </div>
-      </div>
-
-      <div className="cvs-info">
-        <p className="cvs-status" role="status" aria-live="polite">
-          <span className="cvs-dot" aria-hidden="true" />
-          {statusText}
-        </p>
-
-        {uploading ? (
-          <div className="cvs-upload-track" aria-hidden="true">
-            <div className="cvs-upload-bar" style={{ width: `${uploadPercent}%` }} />
-          </div>
-        ) : (
-          <ol className="cvs-steps" aria-hidden="true">
-            {steps.slice(0, 4).map((step, index) => (
-              <li
-                key={step.text}
-                className={index < dotIndex ? "is-done" : index === dotIndex ? "is-on" : ""}
-              />
+      <div className="cvs-doc">
+        <div className="cvs-paper-wrap" aria-hidden="true">
+          <div className="cvs-paper">
+            <span className="cvs-paper-title" />
+            {LINE_WIDTHS.map((width, i) => (
+              <span key={i} className="cvs-line" style={{ width: `${width}%` }} />
             ))}
-          </ol>
-        )}
-
-        <p className="cvs-hint">{hint}</p>
-
-        {!uploading && (
-          <div className="cvs-chips-wrap" aria-hidden="true">
-            <p className="cvs-label">{chipsLabel}</p>
-            <div className="cvs-chips">
-              {CHIP_WIDTHS.map((width, i) => (
-                <span
-                  key={i}
-                  className="cvs-chip"
-                  style={{ width: width, animationDelay: `${3 + i * 2.6}s, ${3 + i * 2.6}s` }}
-                />
-              ))}
-            </div>
+            <span className="cvs-laser" />
           </div>
-        )}
+          <p className="cvs-filename" title={fileName}>
+            <span className="cvs-pdf">PDF</span>
+            {fileName || "CV.pdf"}
+          </p>
+        </div>
+
+        <div className="cvs-fields">
+          <p className="cvs-label">Hasil ekstraksi</p>
+          {FIELDS.map((label, i) => (
+            <div key={label} className="cvs-field" style={delay(0.5 + i * 0.35)}>
+              <span>{label}</span>
+              <i
+                className="cvs-value"
+                style={{ width: VALUE_WIDTHS[i], ...delay(i * 0.25) }}
+                aria-hidden="true"
+              />
+            </div>
+          ))}
+          <div className="cvs-status-row" style={delay(2)}>
+            <p className="cvs-status" role="status" aria-live="polite">
+              <span className="cvs-spinner" aria-hidden="true" />
+              {statusText}
+            </p>
+          </div>
+          {uploading && (
+            <div className="cvs-upload-track" aria-hidden="true">
+              <div className="cvs-upload-bar" style={{ width: `${uploadPercent}%` }} />
+            </div>
+          )}
+          <p className="cvs-hint">{hint}</p>
+        </div>
       </div>
     </div>
   );
