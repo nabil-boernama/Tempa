@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode gzip
+
+	# API FastAPI (semua route di bawah /api) + health check dan dokumentasi.
+	@backend path /api/* /health /docs /docs/* /openapi.json
+	handle @backend {
+		reverse_proxy backend:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
