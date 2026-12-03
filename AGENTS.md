@@ -59,6 +59,8 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   plus opsi ketik posisi sendiri; `frontend/src/app/mock-interview/_ui/JobPicker.tsx`). Sesi menyimpan lowongan
   asal (`catalog_id`/`personal_job_id`) dan salinan perusahaan, lokasi, jenis pekerjaan, mode kerja (migrasi 0010),
   sehingga 16B/16C dan Riwayat menampilkan perusahaan dan tag.
+- Auth (Figma 2–7) memakai `frontend/src/components/auth/AuthLayout.tsx` + `auth.css` (panel biru, logo resmi).
+  Lowongan Kerja/Detail/Lowongan Saya (Figma 12–14) memakai `AppSidebar`, filter jenis/mode kerja, dan paginasi.
 - Lowongan katalog dan My Jobs punya `employment_type` dan `work_mode` (nilai sama dengan preferensi profil);
   tag kartu dari `jobTags()` di `frontend/src/lib/jobs.ts`.
 - Mock Interview mengikuti Figma 16A (persiapan + tes mikrofon), 16B (sesi rekam layar penuh,
