@@ -52,8 +52,12 @@ CI (`.github/workflows`) menjalankan job docs, GitHub Pages, Frontend (lint + bu
   (teks muncul langsung saat bicara, salah dengar istilah dirapikan AI sebelum dinilai;
   jalur cadangan mengisi kotak jawaban setelah rekaman berhenti). Penilaian dimulai saat pengguna
   mengirim teks yang sudah diperiksa.
+- Mock Interview mengikuti Figma 16A (persiapan + tes mikrofon), 16B (sesi rekam layar penuh,
+  pertanyaan dibacakan otomatis) dan 16C (hasil); komponennya di `frontend/src/app/mock-interview/_ui/FocusUI.tsx`
+  + `interview-focus.css`, aset ikon di `frontend/public/interview/`. "Akhiri sesi" hanya keluar; sesi bisa
+  dilanjutkan dari riwayat.
 - Belum: kelancaran bicara tidak dinilai, sesi wawancara tidak bisa diakhiri sebelum 8 soal, field profil
-  tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Interview History
-  dan Mock Interview versi Figma terbaru Yuki.
+  tambahan di Figma (HP, tanggal lahir, preferensi kerja) belum ada di backend, tampilan Figma untuk
+  pilih lowongan wawancara (16) dan Interview History (17).
 - Email akun: `SMTP_*` + `ACCOUNT_LINK_BASE_URL` di `/opt/tempa/deploy/.env`; tanpa SMTP endpoint
   verifikasi/reset membalas 503 (pendaftaran tetap jalan).

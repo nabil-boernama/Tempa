@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="102" height="102" viewBox="0 0 102 102" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Microphone">
+<path id="Vector" d="M51 101C78.6142 101 101 78.6142 101 51C101 23.3858 78.6142 1 51 1C23.3858 1 1 23.3858 1 51C1 78.6142 23.3858 101 51 101Z" fill="#F5F7FF" stroke-width="2" stroke="#4969D8"/>
+<path id="Vector_2" d="M51 33C55.4183 33 59 36.5817 59 41V52C59 56.4183 55.4183 60 51 60C46.5817 60 43 56.4183 43 52V41C43 36.5817 46.5817 33 51 33Z" stroke="#4969D8"/>
+<path id="Vector_3" d="M37 49V52C37 55.713 38.475 59.274 41.1005 61.8995C43.726 64.525 47.287 66 51 66M51 66C54.713 66 58.274 64.525 60.8995 61.8995C63.525 59.274 65 55.713 65 52V49M51 66V74M51 74H43M51 74H59" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#4969D8"/>
+</g>
+</svg>
