@@ -158,23 +158,26 @@ export function submitAnswer(token: string, id: string, number: number, transcri
   );
 }
 
-export function submitAudioAnswer(token: string, id: string, number: number, audio: Blob) {
+export async function transcribeRecording(token: string, audio: Blob): Promise<string> {
   const form = new FormData();
   const type = audio.type.split(";")[0] || "audio/webm";
   const extension = type.split("/")[1] ?? "webm";
   form.append("file", new File([audio], `jawaban.${extension}`, { type }));
-  return apiFetch<SessionDetails>(
-    `${sessionPath(id)}/answers/${number}/audio`,
-    { method: "PUT", headers: auth(token), body: form },
+  const result = await apiFetch<{ text: string }>(
+    "/api/speech/transcriptions",
+    { method: "POST", headers: auth(token), body: form },
     {
-      ...ANSWER_MESSAGES,
+      ...AI_MESSAGES,
+      401: SESSION_EXPIRED,
       413: "Rekaman terlalu panjang (maksimal 5 MiB). Rekam jawaban yang lebih singkat.",
       415: "Format rekaman tidak didukung browser ini. Silakan ketik jawabanmu.",
       422: "Suara tidak terdeteksi atau rekaman kosong. Coba rekam ulang, atau ketik jawabanmu.",
+      502: "Rekaman gagal ditranskrip. Coba rekam lagi atau ketik jawabanmu.",
       503: "Fitur jawaban suara belum aktif di server ini. Silakan ketik jawabanmu.",
       504: "Transkripsi terlalu lama. Coba lagi atau ketik jawabanmu.",
     },
   );
+  return result.text;
 }
 
 // Memperbaiki salah dengar istilah teknis di transkrip suara (isi jawaban tidak diubah).
