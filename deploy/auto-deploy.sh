@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auto-deploy Tempa di VM (#10). Dijalankan systemd timer tiap 2 menit (deploy/systemd/).
+# Auto-deploy Tempa di VM (#10). Dijalankan systemd timer tiap 30 detik (deploy/systemd/).
 # Jika main punya commit baru DAN job CI Backend serta Frontend di commit itu sukses,
 # tarik kodenya lalu build ulang stack. Commit dengan CI gagal tidak pernah di-deploy.
 # Log: journalctl -u tempa-deploy -f

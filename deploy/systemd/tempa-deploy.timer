@@ -1,9 +1,11 @@
 [Unit]
-Description=Cek commit baru Tempa tiap 2 menit
+Description=Cek commit baru Tempa tiap 30 detik
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=2min
+OnBootSec=1min
+OnUnitActiveSec=30s
+# Default systemd 1 menit; tanpa ini jadwal 30 detik digabung jadi ~1 menit.
+AccuracySec=1s
 Persistent=true
 
 [Install]

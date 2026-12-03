@@ -44,12 +44,12 @@ az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-1
 ## Auto-deploy (CD)
 
 Setiap merge/push ke `main` ter-deploy otomatis **setelah job CI Backend dan Frontend sukses**.
-VM menjalankan `deploy/auto-deploy.sh` tiap 2 menit lewat systemd timer
+VM menjalankan `deploy/auto-deploy.sh` tiap 30 detik lewat systemd timer
 (`deploy/systemd/tempa-deploy.{service,timer}`): cek commit terbaru `main`, cek status CI lewat
 API GitHub, lalu `git merge --ff-only` dan `docker compose up -d --build`. Commit dengan CI gagal
 dilewati. Tidak perlu membuka SSH untuk GitHub atau secret Azure di repo.
 
-Jarak dari merge sampai live kira-kira: durasi CI (~1 menit) + sampai 2 menit tunggu timer + build
+Jarak dari merge sampai live kira-kira: durasi CI (~1 menit) + sampai 30 detik tunggu timer + build
 (~3–6 menit). Saat container diganti, situs bisa 502 beberapa detik.
 
 ```bash
