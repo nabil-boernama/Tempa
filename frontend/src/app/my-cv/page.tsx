@@ -193,13 +193,15 @@ function errorText(error: unknown, fallback: string) {
 }
 
 function formatDate(value: string) {
+  // Backend menyimpan waktu UTC; di SQLite lokal zona waktunya tidak ikut terkirim.
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(value);
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(new Date(hasZone ? value : `${value}Z`));
 }
 
 // Rapikan isian sebelum dikirim: buang entri kosong dan skill ganda.
