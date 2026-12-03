@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { ApiError } from "@/lib/api";
+import {
+  fetchProfile,
+  saveProfile,
+  splitInterests,
+  type Profile,
+} from "@/lib/profile";
+import { logout, useSession } from "@/lib/session";
 
 type IconName =
   | "dashboard"
@@ -101,17 +109,142 @@ const navigation = [
   { label: "Interview History", href: "/interview-history", icon: "history" as const },
 ];
 
-// Contoh data tampilan sementara.
-// Nantinya dapat diganti dengan data dari API/backend.
-const profile = {
-  fullName: "Yuki Shafa Maheswari",
-  email: "yukishafa@emailexample.com",
-  university: "Universitas Gadjah Mada",
-  major: "Information Technology",
-  semester: "5",
-  careerInterests: ["Software Engineer", "UI/UX Designer"],
-  sixMonthTarget: "Secure an internship opportunity",
+const emptyProfile: Profile = {
+  name: "",
+  campus: "",
+  major: "",
+  semester: 0,
+  career_interest: "",
+  six_month_goal: "",
 };
+
+function ProfileForm({
+  initial,
+  saving,
+  error,
+  onCancel,
+  onSubmit,
+}: {
+  initial: Profile;
+  saving: boolean;
+  error: string;
+  onCancel: () => void;
+  onSubmit: (profile: Profile) => void;
+}) {
+  const [form, setForm] = useState(initial);
+
+  function update<K extends keyof Profile>(key: K, value: Profile[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onSubmit(form);
+  }
+
+  return (
+    <article className="profile-info-card profile-edit-card">
+      <div className="profile-card-heading">
+        <div>
+          <h2>Edit Profile</h2>
+          <p>Data ini dipakai untuk rekomendasi lowongan dan sesi gladi.</p>
+        </div>
+      </div>
+
+      <form className="login-form profile-edit-form" onSubmit={handleSubmit}>
+        <div className="login-field">
+          <label htmlFor="profile-name">Full Name</label>
+          <input
+            id="profile-name"
+            value={form.name}
+            onChange={(event) => update("name", event.target.value)}
+            maxLength={120}
+            required
+          />
+        </div>
+
+        <div className="login-field">
+          <label htmlFor="profile-campus">University</label>
+          <input
+            id="profile-campus"
+            value={form.campus}
+            onChange={(event) => update("campus", event.target.value)}
+            maxLength={180}
+            required
+          />
+        </div>
+
+        <div className="login-field">
+          <label htmlFor="profile-major">Major</label>
+          <input
+            id="profile-major"
+            value={form.major}
+            onChange={(event) => update("major", event.target.value)}
+            maxLength={180}
+            required
+          />
+        </div>
+
+        <div className="login-field">
+          <label htmlFor="profile-semester">Semester</label>
+          <input
+            id="profile-semester"
+            type="number"
+            min={0}
+            max={20}
+            value={form.semester}
+            onChange={(event) => update("semester", Number(event.target.value))}
+            required
+          />
+        </div>
+
+        <div className="login-field">
+          <label htmlFor="profile-interest">
+            Career Interests (pisahkan dengan koma)
+          </label>
+          <input
+            id="profile-interest"
+            value={form.career_interest}
+            onChange={(event) => update("career_interest", event.target.value)}
+            placeholder="Software Engineer, UI/UX Designer"
+            maxLength={300}
+          />
+        </div>
+
+        <div className="login-field">
+          <label htmlFor="profile-goal">6-Month Target</label>
+          <input
+            id="profile-goal"
+            value={form.six_month_goal}
+            onChange={(event) => update("six_month_goal", event.target.value)}
+            placeholder="Secure an internship opportunity"
+            maxLength={1000}
+          />
+        </div>
+
+        {error && (
+          <p className="login-message error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="profile-edit-actions">
+          <button type="submit" className="login-submit" disabled={saving}>
+            {saving ? "Menyimpan..." : "Simpan"}
+          </button>
+          <button
+            type="button"
+            className="profile-cancel-button"
+            onClick={onCancel}
+            disabled={saving}
+          >
+            Batal
+          </button>
+        </div>
+      </form>
+    </article>
+  );
+}
 
 function InfoCard({
   title,
@@ -158,6 +291,58 @@ function InfoRow({
 }
 
 export default function MyProfilePage() {
+  const session = useSession();
+  const [saved, setSaved] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  useEffect(() => {
+    if (!session) return;
+    fetchProfile(session.token)
+      .then((profile) => {
+        setSaved(profile);
+        // Profil yang belum pernah diisi langsung dibuka dalam mode edit.
+        if (!profile) setEditing(true);
+      })
+      .catch((error) =>
+        setLoadError(
+          error instanceof ApiError ? error.message : "Profil gagal dimuat.",
+        ),
+      )
+      .finally(() => setLoading(false));
+  }, [session]);
+
+  async function handleSave(profile: Profile) {
+    if (!session) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      setSaved(await saveProfile(session.token, profile));
+      setEditing(false);
+    } catch (error) {
+      setSaveError(
+        error instanceof ApiError ? error.message : "Profil gagal disimpan.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!session) return null;
+
+  const profile = {
+    fullName: saved?.name ?? "",
+    email: session.account.email,
+    university: saved?.campus ?? "",
+    major: saved?.major ?? "",
+    semester: saved ? String(saved.semester) : "",
+    careerInterests: splitInterests(saved?.career_interest ?? ""),
+    sixMonthTarget: saved?.six_month_goal ?? "",
+  };
+
   const personalComplete = Boolean(profile.fullName && profile.email);
   const academicComplete = Boolean(
     profile.university && profile.major && profile.semester
@@ -208,7 +393,7 @@ export default function MyProfilePage() {
             <span>Settings</span>
           </Link>
 
-          <Link href="/login">
+          <Link href="/login" onClick={logout}>
             <Icon name="logout" />
             <span>Logout</span>
           </Link>
@@ -229,7 +414,7 @@ export default function MyProfilePage() {
           </div>
 
           <div className="profile-overview-details">
-            <h2>{profile.fullName}</h2>
+            <h2>{profile.fullName || "Nama belum diisi"}</h2>
             <p>{profile.email}</p>
 
             <span
@@ -241,12 +426,38 @@ export default function MyProfilePage() {
             </span>
           </div>
 
-          <Link href="/edit-profile" className="profile-edit-button">
-            Edit Profile
-          </Link>
+          {!editing && !loading && !loadError && (
+            <button
+              type="button"
+              className="profile-edit-button"
+              onClick={() => {
+                setSaveError("");
+                setEditing(true);
+              }}
+            >
+              Edit Profile
+            </button>
+          )}
         </section>
 
+        {loadError && (
+          <p className="login-message error" role="alert">
+            {loadError}
+          </p>
+        )}
+
+        {editing && (
+          <ProfileForm
+            initial={saved ?? emptyProfile}
+            saving={saving}
+            error={saveError}
+            onCancel={() => setEditing(false)}
+            onSubmit={handleSave}
+          />
+        )}
+
         {/* PROFILE INFORMATION */}
+        {!editing && !loading && !loadError && (
         <section className="profile-info-grid">
           <InfoCard
             title="Personal Information"
@@ -286,6 +497,7 @@ export default function MyProfilePage() {
             />
           </InfoCard>
         </section>
+        )}
       </section>
     </main>
   );
