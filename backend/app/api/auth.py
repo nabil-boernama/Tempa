@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import jwt
@@ -38,9 +38,14 @@ class GoogleCredential(BaseModel):
     credential: str = Field(min_length=1, max_length=4096)
 
 
+Role = Literal["user", "admin", "super_admin"]
+ROLE_RANK: dict[str, int] = {"user": 0, "admin": 1, "super_admin": 2}
+
+
 class Account(BaseModel):
     id: UUID
     email: EmailStr
+    role: Role
 
 
 def signing_key() -> str:
@@ -87,6 +92,22 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_admin(user: CurrentUser) -> User:
+    if ROLE_RANK.get(user.role, 0) < ROLE_RANK["admin"]:
+        raise HTTPException(403, "Hanya admin yang dapat mengakses fitur ini.")
+    return user
+
+
+def get_current_super_admin(user: CurrentUser) -> User:
+    if user.role != "super_admin":
+        raise HTTPException(403, "Hanya super admin yang dapat mengakses fitur ini.")
+    return user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+CurrentSuperAdmin = Annotated[User, Depends(get_current_super_admin)]
 
 
 @router.post("/register", response_model=Token, status_code=201)

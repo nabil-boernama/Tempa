@@ -1,7 +1,18 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, cv, health, interview, jobs, matching, profile, speech
+from app.api import (
+    admin_jobs,
+    admin_users,
+    auth,
+    cv,
+    health,
+    interview,
+    jobs,
+    matching,
+    profile,
+    speech,
+)
 from app.core.config import get_settings
 
 
@@ -27,6 +38,8 @@ def create_app() -> FastAPI:
         speech.router,
         interview.router,
         jobs.router,
+        admin_jobs.router,
+        admin_users.router,
     ):
         app.include_router(router, prefix="/api")
     return app
