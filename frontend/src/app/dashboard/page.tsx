@@ -19,6 +19,7 @@ import {
   type CvSummary,
   type StoredMatch,
 } from "@/lib/jobs";
+import { EmailVerificationNotice } from "@/components/auth-email/email-verification-notice";
 import { logout, useSession } from "@/lib/session";
 import "./dashboard-data.css";
 
@@ -349,7 +350,8 @@ export default function DashboardPage() {
   if (!session) return null;
 
   const firstName =
-    profileName?.split(" ")[0] || session.account.email.split("@")[0];
+    (profileName || session.account.full_name)?.split(" ")[0] ||
+    session.account.email.split("@")[0];
   const doneSteps = overview?.steps.filter((step) => step.done).length ?? 0;
   const completion = overview ? doneSteps * 25 : null;
 
@@ -403,6 +405,7 @@ export default function DashboardPage() {
       </aside>
 
       <section className="dashboard-main">
+        <EmailVerificationNotice session={session} />
         <header className="dashboard-welcome-card">
           <h1>
             Good morning, {firstName} <span>👋🏻</span>
