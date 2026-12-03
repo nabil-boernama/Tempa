@@ -373,7 +373,7 @@ export default function DashboardPage() {
           <h1>
             {greeting()}, {firstName} <span>👋🏻</span>
           </h1>
-          <p>Siap mengembangkan karier Anda ke tahap selanjutnya?</p>
+          <p>Siap mengembangkan karir Anda ke tahap selanjutnya?</p>
         </header>
 
         <section className="dashboard-progress-grid" aria-label="Ringkasan karier">
@@ -383,21 +383,21 @@ export default function DashboardPage() {
             label="Selesai"
             description={
               overview ? (
-                <>
-                  <p>
-                    {doneSteps === 4
-                      ? "CV kamu siap dipakai untuk analisis kecocokan."
-                      : "Tiap langkah bernilai 25%."}{" "}
-                    {doneSteps < 4 ? <Link href="/my-cv">Lengkapi di CV Saya</Link> : null}
-                  </p>
-                  <ul className="db-steps">
-                    {overview.steps.map((step) => (
-                      <li key={step.label} className={step.done ? "done" : ""}>
-                        {step.done ? "✓" : "○"} {step.label}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                // Figma hanya satu kalimat; langkah yang belum selesai disebut di kalimat itu.
+                <p>
+                  {doneSteps === 4 ? (
+                    "CV-mu sudah lengkap dan siap dipakai untuk analisis kecocokan."
+                  ) : (
+                    <>
+                      CV-mu belum lengkap. Lengkapi bagian yang belum terisi:{" "}
+                      {overview.steps
+                        .filter((step) => !step.done)
+                        .map((step) => step.label.toLowerCase())
+                        .join(", ")}
+                      . <Link href="/my-cv">Buka CV Saya</Link>
+                    </>
+                  )}
+                </p>
               ) : (
                 <p>{overviewError || "Memuat data CV..."}</p>
               )
@@ -413,7 +413,8 @@ export default function DashboardPage() {
                 <p>{overviewError || "Memuat hasil analisis..."}</p>
               ) : overview.best ? (
                 <p>
-                  Rata-rata dari {overview.analyses} analisis. Tertinggi {overview.best.score}%:{" "}
+                  Rata-rata dari {overview.analyses} analisis lowongan. Tertinggi{" "}
+                  {overview.best.score}%:{" "}
                   <Link href={skillAnalysisHref(overview.best.job_id)}>{overview.best.title}</Link>.
                 </p>
               ) : (
@@ -429,10 +430,7 @@ export default function DashboardPage() {
         <section className="dashboard-recommended">
           <div className="dashboard-section-heading">
             <h2>Rekomendasi Lowongan</h2>
-            <p>
-              Peluang magang yang dipilih berdasarkan profil dan kemampuanmu: skill yang cocok
-              dengan CV terkonfirmasi, lalu tenggat terdekat.
-            </p>
+            <p>Peluang magang yang dipilih berdasarkan profil dan kemampuanmu.</p>
           </div>
 
           <div className="dashboard-jobs-grid">

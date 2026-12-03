@@ -152,6 +152,7 @@ function SkillAnalysis() {
   const [runError, setRunError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [skillTab, setSkillTab] = useState<"technical" | "soft">("technical");
+  const [showAllSkills, setShowAllSkills] = useState(false);
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [reload, setReload] = useState(0);
 
@@ -434,91 +435,134 @@ function SkillAnalysis() {
             <span className="sa-stat-icon">
               <SaIcon name="target" />
             </span>
-            <h2>Skor Kemampuan</h2>
-            <div className="sa-stat-value">
-              <strong>{result ? `${result.score}%` : "–"}</strong>
-              {badge ? <span className={`sa-badge ${badge.tone}`}>{badge.label}</span> : null}
+            <div className="sa-stat-body">
+              <h2>Skor Kemampuan</h2>
+              <div className="sa-stat-value">
+                <strong>{result ? `${result.score}%` : "–"}</strong>
+                {badge ? <span className={`sa-badge ${badge.tone}`}>{badge.label}</span> : null}
+              </div>
+              <p>{result ? `Untuk ${result.title}` : "Belum dianalisis"}</p>
             </div>
-            <p>{result ? `Untuk ${result.title}` : "Belum dianalisis"}</p>
           </article>
           <article className="sa-stat">
             <span className="sa-stat-icon">
               <SaIcon name="check" />
             </span>
-            <h2>Kemampuan Teridentifikasi</h2>
-            <div className="sa-stat-value">
-              <strong>{cvReady ? cvSkills.length : "–"}</strong>
+            <div className="sa-stat-body">
+              <h2>Kemampuan Teridentifikasi</h2>
+              <div className="sa-stat-value">
+                <strong>{cvReady ? cvSkills.length : "–"}</strong>
+              </div>
+              <p>Dari CV-mu</p>
             </div>
-            <p>Dari CV-mu</p>
           </article>
           <article className="sa-stat">
             <span className="sa-stat-icon">
               <SaIcon name="growth" />
             </span>
-            <h2>Kemampuan Perlu Ditingkatkan</h2>
-            <div className="sa-stat-value">
-              <strong>{result ? result.missing_skills.length : "–"}</strong>
+            <div className="sa-stat-body">
+              <h2>Kemampuan Perlu Ditingkatkan</h2>
+              <div className="sa-stat-value">
+                <strong>{result ? result.missing_skills.length : "–"}</strong>
+              </div>
+              <p>Direkomendasikan</p>
             </div>
-            <p>Direkomendasikan</p>
           </article>
         </section>
 
-        <section className="sa-card" aria-labelledby="sa-skills-title">
-          <h2 id="sa-skills-title">Kemampuan Saya</h2>
-          <div className="sa-tabs" role="tablist" aria-label="Jenis kemampuan">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={skillTab === "technical"}
-              className={skillTab === "technical" ? "active" : ""}
-              onClick={() => setSkillTab("technical")}
-            >
-              Kemampuan Teknis ({technicalRows.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={skillTab === "soft"}
-              className={skillTab === "soft" ? "active" : ""}
-              onClick={() => setSkillTab("soft")}
-            >
-              Kemampuan Non-teknis ({softRows.length})
-            </button>
-          </div>
+        <div className="sa-two-col">
+          <section className="sa-card" aria-labelledby="sa-skills-title">
+            <h2 id="sa-skills-title">Kemampuan Saya</h2>
+            <div className="sa-tabs" role="tablist" aria-label="Jenis kemampuan">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={skillTab === "technical"}
+                className={skillTab === "technical" ? "active" : ""}
+                onClick={() => setSkillTab("technical")}
+              >
+                Kemampuan Teknis ({technicalRows.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={skillTab === "soft"}
+                className={skillTab === "soft" ? "active" : ""}
+                onClick={() => setSkillTab("soft")}
+              >
+                Kemampuan Non-teknis ({softRows.length})
+              </button>
+            </div>
 
-          <h3>Tingkat Penguasaan</h3>
-          {visibleRows.length > 0 ? (
-            <ul className="sa-levels">
-              {visibleRows.map((row) => (
-                <li key={`${row.state}-${row.name}`}>
-                  <div className="sa-level-head">
-                    <span>{row.name}</span>
-                    <span className={`sa-level-label ${row.state}`}>
-                      {row.state === "matched"
-                        ? "Dikuasai"
-                        : row.state === "missing"
-                          ? "Perlu ditingkatkan"
-                          : "Ada di CV"}
-                    </span>
-                  </div>
-                  <div className={`sa-level-track ${row.state}`} aria-hidden="true">
-                    <span />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="sa-muted">
-              {cvReady
-                ? "Belum ada kemampuan di kategori ini."
-                : "Konfirmasi CV untuk melihat kemampuanmu."}
+            <h3>Tingkat Penguasaan</h3>
+            {visibleRows.length > 0 ? (
+              <ul className="sa-levels">
+                {(showAllSkills ? visibleRows : visibleRows.slice(0, 6)).map((row) => (
+                  <li key={`${row.state}-${row.name}`}>
+                    <div className="sa-level-head">
+                      <span>{row.name}</span>
+                      <span className={`sa-level-label ${row.state}`}>
+                        {row.state === "matched"
+                          ? "Dikuasai"
+                          : row.state === "missing"
+                            ? "Perlu ditingkatkan"
+                            : "Ada di CV"}
+                      </span>
+                    </div>
+                    <div className={`sa-level-track ${row.state}`} aria-hidden="true">
+                      <span />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="sa-muted">
+                {cvReady
+                  ? "Belum ada kemampuan di kategori ini."
+                  : "Konfirmasi CV untuk melihat kemampuanmu."}
+              </p>
+            )}
+            {visibleRows.length > 6 ? (
+              <button
+                type="button"
+                className="sa-link sa-see-all"
+                onClick={() => setShowAllSkills((value) => !value)}
+              >
+                {showAllSkills ? "Ringkas ←" : `Lihat Semua (${visibleRows.length}) →`}
+              </button>
+            ) : null}
+            <p className="sa-muted sa-footnote">
+              &quot;Dikuasai&quot; berarti skill lowongan tercantum di CV terkonfirmasi. Kategori
+              teknis dan non-teknis dikelompokkan otomatis dari nama skill.
             </p>
-          )}
-          <p className="sa-muted sa-footnote">
-            &quot;Dikuasai&quot; berarti skill lowongan tercantum di CV terkonfirmasi. Kategori
-            teknis dan non-teknis dikelompokkan otomatis dari nama skill.
-          </p>
-        </section>
+          </section>
+
+          <section className="sa-card" aria-labelledby="sa-gap-title">
+            <h2 id="sa-gap-title">Kemampuan yang Perlu Ditingkatkan</h2>
+            <p className="sa-muted sa-gap-intro">
+              Fokus pada kemampuan berikut untuk meningkatkan kesiapan karirmu.
+            </p>
+            {result && result.missing_skills.length > 0 ? (
+              <ul className="sa-gaps">
+                {result.missing_skills.map((skill) => (
+                  <li key={skill}>
+                    <span className="sa-stat-icon">
+                      <SaIcon name="growth" />
+                    </span>
+                    <span className="sa-gap-name">{skill}</span>
+                    <span className="sa-badge low">Belum ada di CV</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="sa-muted">
+                {result
+                  ? "Semua skill yang diminta lowongan ini sudah ada di CV-mu."
+                  : "Analisis CV terhadap satu lowongan untuk melihat kemampuan yang perlu ditingkatkan."}
+              </p>
+            )}
+          </section>
+        </div>
 
         <section
           className="sa-recommend"
@@ -526,7 +570,7 @@ function SkillAnalysis() {
           id="sa-recommendations"
         >
           <div className="sa-section-heading">
-            <h2 id="sa-recommend-title">Rekomendasi Pengembangan</h2>
+            <h2 id="sa-recommend-title">Rekomendasi untuk Meningkatkan Kemampuan</h2>
             {recommendations.length > 3 && !showAllRecommendations ? (
               <span className="sa-muted">3 dari {recommendations.length} rekomendasi</span>
             ) : null}

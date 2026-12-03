@@ -431,10 +431,10 @@ export default function MyCVPage() {
         {/* RESUME CARD */}
         <section className="my-cv-card">
           <div className="my-cv-card-heading">
-            <h2>CV Kamu</h2>
+            <h2>CV Anda</h2>
             {active && (
               <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
-                {active.confirmed ? "Terkonfirmasi" : "Perlu dicek"}
+                {active.confirmed ? "Sudah Diunggah" : "Perlu dicek"}
               </span>
             )}
           </div>
@@ -578,7 +578,7 @@ export default function MyCVPage() {
         {active && shown && (
           <section className="my-cv-card my-cv-extracted">
             <div className="my-cv-card-heading">
-              <h2>Informasi Hasil Ekstraksi</h2>
+              <h2>Informasi yang Diekstrak</h2>
               <span className={`my-cv-status${active.confirmed ? "" : " cv-status-pending"}`}>
                 {active.confirmed ? "Terkonfirmasi" : "Diekstrak AI"}
               </span>
@@ -598,7 +598,7 @@ export default function MyCVPage() {
             ) : (
               <>
                 <div className="my-cv-section">
-                  <h3>Keterampilan</h3>
+                  <h3>Kemampuan</h3>
 
                   {isEditing ? (
                     <div className="my-cv-skill-editor">

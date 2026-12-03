@@ -1,5 +1,8 @@
 .db-progress-description p {
   margin: 0;
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .db-progress-description a {
