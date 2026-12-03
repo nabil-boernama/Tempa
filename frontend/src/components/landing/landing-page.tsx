@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { LandingNav } from "./LandingNav";
+import "./landing-extra.css";
 
 function Navbar() {
   return (
@@ -8,13 +10,7 @@ function Navbar() {
           <Image src="/brand/tempa-logo.png" alt="Tempa" width={113} height={23} priority />
         </a>
 
-        <nav className="nav-links" aria-label="Navigasi utama">
-          <a href="#home" className="active">
-            Beranda
-          </a>
-          <a href="#features">Fitur</a>
-          <a href="#about">Tentang</a>
-        </nav>
+        <LandingNav />
 
         <div className="nav-actions">
           <a href="/login" className="login-link">
@@ -132,6 +128,52 @@ function HeroSection() {
   );
 }
 
+// Fitur yang benar-benar ada di aplikasi, urut sesuai alur pemakaian.
+const FEATURES = [
+  {
+    step: "01",
+    title: "CV Saya",
+    text: "Unggah CV PDF, AI mengekstrak keterampilan, pengalaman, dan pendidikan untuk kamu periksa.",
+  },
+  {
+    step: "02",
+    title: "Lowongan Kerja",
+    text: "Jelajahi lowongan magang terkurasi atau simpan lowongan sendiri dari teks maupun tautan.",
+  },
+  {
+    step: "03",
+    title: "Analisa Kemampuan",
+    text: "Bandingkan CV dengan lowongan untuk melihat skor kecocokan dan kemampuan yang perlu ditingkatkan.",
+  },
+  {
+    step: "04",
+    title: "Simulasi Wawancara",
+    text: "Latihan 8 pertanyaan sesuai lowongan, jawab dengan teks atau suara, lalu dapatkan report card.",
+  },
+];
+
+function AboutSection() {
+  return (
+    <section className="ld-about" id="about">
+      <div>
+        <h2>Tentang Tempa</h2>
+        <p>
+          Tempa adalah platform persiapan karier untuk mahasiswa: dari CV, ke analisis
+          kesenjangan kemampuan terhadap lowongan, sampai gladi wawancara berbasis AI.
+          Semua langkah memakai data dari CV dan lowongan pilihanmu sendiri.
+        </p>
+        <p>
+          Dibangun oleh Kelompok 16 Senior Project Teknologi Informasi, Universitas Gadjah
+          Mada.
+        </p>
+      </div>
+      <a href="/register" className="primary-button">
+        Mulai Sekarang <span aria-hidden="true">→</span>
+      </a>
+    </section>
+  );
+}
+
 function FeaturesIntro() {
   return (
     <section className="features-intro" id="features">
@@ -143,6 +185,18 @@ function FeaturesIntro() {
         Jelajahi berbagai fitur yang dirancang untuk membantu Anda
         mempersiapkan diri memasuki dunia kerja.
       </p>
+
+      <div className="ld-features">
+        {FEATURES.map((feature) => (
+          <article className="ld-feature" key={feature.title}>
+            <span className="ld-feature-number" aria-hidden="true">
+              {feature.step}
+            </span>
+            <h4>{feature.title}</h4>
+            <p>{feature.text}</p>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
@@ -156,6 +210,8 @@ export default function LandingPage() {
         <HeroSection />
 
         <FeaturesIntro />
+
+        <AboutSection />
       </div>
     </main>
   );
