@@ -1,3 +1,5 @@
+import math
+
 import httpx
 from fastapi import HTTPException
 
@@ -47,3 +49,23 @@ def request_json(prompt: str, text: str) -> str:
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise HTTPException(502, "Respons JSON dari Azure OpenAI tidak valid.") from exc
     return content
+
+
+def embed_pair(cv: str, job: str) -> tuple[list[float], list[float]]:
+    response = openai_post(
+        "embeddings", get_settings().azure_openai_embedding_deployment, {"input": [cv, job]}
+    )
+    try:
+        entries = {item["index"]: item["embedding"] for item in response.json()["data"]}
+        left, right = entries[0], entries[1]
+        if (
+            not left
+            or len(left) != len(right)
+            or not all(math.isfinite(v) for v in left + right)
+            or not math.hypot(*left)
+            or not math.hypot(*right)
+        ):
+            raise ValueError
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(502, "Respons embedding tidak valid.") from exc
+    return left, right

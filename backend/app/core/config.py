@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     azure_openai_endpoint: AnyHttpUrl | None = None
     azure_openai_api_key: SecretStr = SecretStr("")
     azure_openai_chat_deployment: str = ""
+    azure_openai_embedding_deployment: str = ""
+    azure_speech_endpoint: AnyHttpUrl | None = None
+    azure_speech_region: str = ""
+    azure_speech_key: SecretStr = SecretStr("")
+
     # Penyimpanan file CV (Azure Blob Storage; lokal memakai emulator Azurite).
     azure_storage_connection_string: SecretStr = SecretStr("")
     azure_storage_cv_container: str = "cvs"
