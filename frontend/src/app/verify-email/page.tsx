@@ -11,6 +11,7 @@ import {
   fetchAccount,
   getToken,
   requestVerificationEmail,
+  VERIFY_SENT_KEY,
   type Account,
 } from "@/lib/auth";
 
@@ -48,6 +49,17 @@ function confirmOnce(token: string): Promise<string | null> {
   return attempt;
 }
 
+// Hasil kiriman email saat daftar diambil sekali per pemuatan halaman: effect bisa berjalan
+// dua kali (Strict Mode), dan muat ulang tidak boleh menampilkan status lama.
+let sendResult: string | null | undefined;
+function takeSendResult(): string | null {
+  if (sendResult === undefined) {
+    sendResult = sessionStorage.getItem(VERIFY_SENT_KEY);
+    sessionStorage.removeItem(VERIFY_SENT_KEY);
+  }
+  return sendResult;
+}
+
 function EmailIcon() {
   return (
     <div className="verify-email-icon" aria-hidden="true">
@@ -67,11 +79,15 @@ export default function VerifyEmailPage() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"error" | "success">("success");
   const [isResending, setIsResending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const sendResult = takeSendResult();
     void loadSession().then((next) => {
-      if (active) setSession(next);
+      if (!active) return;
+      setSession(next);
+      if (sendResult === "failed") setSendFailed(true);
     });
     return () => {
       active = false;
@@ -103,6 +119,7 @@ export default function VerifyEmailPage() {
           "sekali per menit.",
       );
       setMessageType("success");
+      setSendFailed(false);
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : "Email gagal dikirim. Coba lagi.");
       setMessageType("error");
@@ -118,6 +135,11 @@ export default function VerifyEmailPage() {
   let heading = "Verify your email address";
   let description =
     "Kami sudah mengirim tautan verifikasi. Buka kotak masuk email kamu untuk mengaktifkan akun.";
+  if (sendFailed) {
+    description =
+      "Akunmu sudah dibuat, tetapi email verifikasi belum bisa dikirim. Kamu tetap bisa memakai " +
+      "Tempa sekarang dan mengirim ulang tautan verifikasi nanti.";
+  }
   if (confirming) {
     heading = "Verifying your email…";
     description = "Sedang memverifikasi email kamu, tunggu sebentar.";

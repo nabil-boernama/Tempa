@@ -5,7 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { ApiError } from "@/lib/api";
-import { loginWithGoogle, register, requestVerificationEmail, saveToken } from "@/lib/auth";
+import {
+  VERIFY_SENT_KEY,
+  loginWithGoogle,
+  register,
+  requestVerificationEmail,
+  saveToken,
+} from "@/lib/auth";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -55,7 +61,12 @@ export default function RegisterPage() {
       // Backend tidak mengirim email verifikasi otomatis saat daftar. Kegagalan di sini
       // (mis. SMTP belum dikonfigurasi) tidak menggagalkan pendaftaran; /verify-email
       // menyediakan tombol kirim ulang.
-      await requestVerificationEmail(token).catch(() => undefined);
+      // Hasilnya disimpan supaya /verify-email tidak mengklaim email terkirim bila gagal.
+      const sent = await requestVerificationEmail(token).then(
+        () => true,
+        () => false,
+      );
+      sessionStorage.setItem(VERIFY_SENT_KEY, sent ? "sent" : "failed");
       return token;
     }, "/verify-email");
   }

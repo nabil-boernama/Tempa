@@ -3,6 +3,9 @@ import { apiFetch, type ErrorMessages } from "./api";
 const TOKEN_KEY = "tempa.token";
 
 type Token = { access_token: string; token_type: string };
+// Hasil kiriman email verifikasi saat daftar ("sent"/"failed"), dibaca /verify-email.
+export const VERIFY_SENT_KEY = "tempa.verifySent";
+
 export type Role = "user" | "admin" | "super_admin";
 export type Account = {
   id: string;
