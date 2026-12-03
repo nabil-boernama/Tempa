@@ -164,3 +164,18 @@ def confirm_cv(cv_id: UUID, data: CVData, user: CurrentUser, db: Db) -> CV:
     cv.confirmed = True
     db.commit()
     return cv
+
+
+@router.delete("/{cv_id}", status_code=204)
+def delete_cv(cv_id: UUID, user: CurrentUser, db: Db, storage: CVStorageDep) -> Response:
+    cv = get_owned_cv(db, user.id, cv_id)
+    if cv.blob_name is not None:
+        # Hapus file lebih dulu: jika Blob gagal, baris CV tetap ada dan bisa dicoba lagi.
+        try:
+            storage.delete(cv.blob_name)
+        except StorageError as exc:
+            db.rollback()
+            raise HTTPException(502, "File CV gagal dihapus. Coba lagi.") from exc
+    db.delete(cv)
+    db.commit()
+    return Response(status_code=204)

@@ -151,3 +151,34 @@ def test_confirm_extraction(client: TestClient):
     assert response.status_code == 200
     assert response.json()["confirmed"] is True
     assert response.json()["extracted"]["skills"] == ["Python", "FastAPI"]
+
+
+def test_delete_cv_removes_row_and_blob(client: TestClient, storage: FakeCVStorage):
+    headers = register(client)
+    cv_id = upload(client, headers).json()["id"]
+    assert client.delete(f"/api/cvs/{cv_id}", headers=headers).status_code == 204
+    assert storage.files == {}
+    assert client.get("/api/cvs", headers=headers).json() == []
+    assert client.get(f"/api/cvs/{cv_id}", headers=headers).status_code == 404
+    assert client.delete(f"/api/cvs/{cv_id}", headers=headers).status_code == 404
+
+
+def test_other_user_cannot_delete_cv(client: TestClient, storage: FakeCVStorage):
+    owner = register(client, "a@ugm.ac.id")
+    stranger = register(client, "b@ugm.ac.id")
+    cv_id = upload(client, owner).json()["id"]
+    assert client.delete(f"/api/cvs/{cv_id}", headers=stranger).status_code == 404
+    assert client.delete(f"/api/cvs/{cv_id}", headers={}).status_code == 401
+    assert len(storage.files) == 1
+    assert client.get(f"/api/cvs/{cv_id}", headers=owner).status_code == 200
+
+
+def test_delete_keeps_cv_when_blob_delete_fails(client: TestClient, storage, monkeypatch):
+    def broken(name: str) -> None:
+        raise ServiceRequestError("blob down")
+
+    headers = register(client)
+    cv_id = upload(client, headers).json()["id"]
+    monkeypatch.setattr(storage, "delete", broken)
+    assert client.delete(f"/api/cvs/{cv_id}", headers=headers).status_code == 502
+    assert client.get(f"/api/cvs/{cv_id}", headers=headers).status_code == 200
