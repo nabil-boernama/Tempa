@@ -45,7 +45,19 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 1;
+}
+
+.mj-actions button.mj-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4969d8;
+}
+
+.mj-actions button.mj-link:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 .mj-empty-link {

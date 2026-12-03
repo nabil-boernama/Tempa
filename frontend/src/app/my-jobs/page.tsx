@@ -258,7 +258,7 @@ export default function MyJobsPage() {
         <header className="my-jobs-header">
           <div>
             <h1>Daftar Lowonganku</h1>
-            <p>Kelola lowongan yang kamu simpan, lamar, dan tambahkan sendiri.</p>
+            <p>Kelola lowongan pekerjaan yang Anda simpan dan tambahkan.</p>
           </div>
 
           <button
@@ -267,7 +267,7 @@ export default function MyJobsPage() {
             onClick={() => setModal({})}
           >
             <Icon name="plus" />
-            Tambah lowongan sendiri
+            Tambah Lowongan
           </button>
         </header>
 
@@ -288,7 +288,7 @@ export default function MyJobsPage() {
             onClick={() => setActiveTab("applied")}
           >
             <Icon name="briefcase" size={24} />
-            <span>Lowongan Dilamar</span>
+            <span>Sudah Dilamar</span>
             <span className="my-jobs-count">{appliedCount}</span>
           </button>
         </div>
@@ -298,7 +298,7 @@ export default function MyJobsPage() {
             <Icon name="search" size={24} />
             <input
               type="search"
-              placeholder="Cari lowongan berdasarkan posisi, perusahaan, lokasi, atau skill..."
+              placeholder="Cari lowongan berdasarkan posisi, perusahaan, atau lokasi..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -307,8 +307,8 @@ export default function MyJobsPage() {
           <label className="my-jobs-sort">
             <span className="sr-only">Urutkan lowongan</span>
             <select value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option value="newest">Urutkan: Terbaru Ditambahkan</option>
-              <option value="oldest">Urutkan: Terlama Ditambahkan</option>
+              <option value="newest">Urutkan: Terbaru Disimpan</option>
+              <option value="oldest">Urutkan: Terlama Disimpan</option>
             </select>
           </label>
         </div>
@@ -369,7 +369,7 @@ export default function MyJobsPage() {
                     <div className="my-job-footer">
                       <span>
                         <Icon name="calendar" size={19} />
-                        Ditambahkan {formatDate(job.created_at)}
+                        Disimpan {formatDate(job.created_at)}
                       </span>
                       <div className="mj-actions">
                         <button
@@ -381,11 +381,6 @@ export default function MyJobsPage() {
                         >
                           {job.status === "saved" ? "Tandai sudah melamar" : "Kembalikan ke disimpan"}
                         </button>
-                        {!job.catalog_id ? (
-                          <button type="button" onClick={() => setModal({ editing: job })} disabled={busy}>
-                            Ubah
-                          </button>
-                        ) : null}
                         <button
                           type="button"
                           className="mj-danger"
@@ -399,11 +394,16 @@ export default function MyJobsPage() {
                           <Link href={`/job-vacancies/${encodeURIComponent(job.catalog_id)}`}>
                             View Details <span aria-hidden="true">→</span>
                           </Link>
-                        ) : job.source_url ? (
-                          <a href={job.source_url} target="_blank" rel="noopener noreferrer">
-                            Buka sumber <span aria-hidden="true">↗</span>
-                          </a>
-                        ) : null}
+                        ) : (
+                          <button
+                            type="button"
+                            className="mj-link"
+                            onClick={() => setModal({ editing: job })}
+                            disabled={busy}
+                          >
+                            View Details <span aria-hidden="true">→</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>

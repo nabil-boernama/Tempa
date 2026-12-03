@@ -1,7 +1,7 @@
 .sa-main {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .sa-header {
@@ -13,41 +13,40 @@
 
 .sa-header h1 {
   margin: 0;
-  color: #1d2939;
+  color: var(--heading);
   font-size: 26px;
 }
 
 .sa-header p {
   max-width: 640px;
   margin: 6px 0 0;
-  color: #667085;
+  color: var(--body);
   font-size: 14px;
   line-height: 1.5;
 }
 
 .sa-card {
   padding: 20px 24px;
+  border: 1px solid var(--border);
   border-radius: 14px;
   background: #fff;
 }
 
-.sa-card h2,
-.sa-card h3 {
-  margin: 0 0 8px;
-  color: #1d2939;
-}
-
 .sa-card h2 {
-  font-size: 19px;
+  margin: 0 0 14px;
+  color: var(--heading);
+  font-size: 18px;
 }
 
 .sa-card h3 {
+  margin: 20px 0 10px;
+  color: var(--heading);
   font-size: 15px;
 }
 
 .sa-muted {
   margin: 8px 0 0;
-  color: #667085;
+  color: var(--body);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -84,21 +83,27 @@
 }
 
 .sa-notice a {
-  color: #4969d8;
+  color: var(--primary);
   font-weight: 600;
 }
 
-.sa-picker label {
-  display: block;
-  margin-bottom: 8px;
-  color: #344054;
-  font-size: 13px;
-  font-weight: 600;
+/* Pemilih lowongan */
+
+.sa-picker {
+  padding: 16px 20px;
 }
 
 .sa-picker-row {
   display: flex;
+  align-items: center;
   gap: 12px;
+}
+
+.sa-picker-row label {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .sa-picker-row select {
@@ -106,16 +111,20 @@
   min-width: 0;
   min-height: 42px;
   padding: 0 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: #fff;
-  color: #1d2939;
+  color: var(--heading);
   font: inherit;
   font-size: 14px;
 }
 
 .sa-primary,
 .sa-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 42px;
   padding: 0 18px;
   border-radius: 12px;
@@ -127,18 +136,12 @@
 
 .sa-primary {
   border: 0;
-  background: #4969d8;
+  background: var(--primary);
   color: #fff;
 }
 
 .sa-primary:hover {
-  background: #3e5fc8;
-}
-
-.sa-secondary {
-  border: 1px solid #d0d5dd;
-  background: #fff;
-  color: #344054;
+  background: var(--primary-dark);
 }
 
 .sa-primary:disabled {
@@ -146,99 +149,260 @@
   opacity: 0.55;
 }
 
-.sa-result {
-  display: flex;
-  flex-direction: column;
+.sa-secondary {
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+}
+
+/* Kartu statistik */
+
+.sa-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
 
-.sa-score {
-  display: flex;
+.sa-stat {
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.sa-stat-icon {
+  display: inline-flex;
   align-items: center;
-  gap: 28px;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eaf0ff;
+  color: var(--primary);
 }
 
-.sa-score-ring {
-  --sa-score: 0;
-  display: grid;
-  flex: 0 0 132px;
-  place-items: center;
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, #fff 78%, transparent 79%),
-    conic-gradient(#4969d8 calc(var(--sa-score) * 1%), #eaecf0 0);
+.sa-stat h2 {
+  margin: 14px 0 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.sa-score-ring strong {
-  color: #1d2939;
-  font-size: 28px;
-}
-
-.sa-metrics {
+.sa-stat-value {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
-  margin: 14px 0 0;
+  align-items: center;
+  gap: 10px;
 }
 
-.sa-metrics dt {
-  color: #667085;
+.sa-stat-value strong {
+  color: var(--heading);
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.sa-stat p {
+  margin: 6px 0 0;
+  color: var(--body);
   font-size: 12px;
 }
 
-.sa-metrics dd {
-  margin: 2px 0 0;
-  color: #1d2939;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.sa-formula {
-  font-size: 12px;
-}
-
-.sa-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-
-.sa-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sa-chips li {
-  padding: 5px 12px;
+.sa-badge {
+  padding: 3px 9px;
   border-radius: 999px;
-  background: #f2f4f7;
-  color: #344054;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
-.sa-chips.sa-matched li {
+.sa-badge.good {
   background: #ecfdf3;
   color: #027a48;
 }
 
-.sa-chips.sa-missing li {
+.sa-badge.fair {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.sa-badge.low {
   background: #fef3f2;
   color: #b42318;
 }
 
-.sa-recommendations {
-  margin: 10px 0 0;
-  padding-left: 20px;
-  color: #344054;
-  font-size: 13px;
-  line-height: 1.7;
+/* Kemampuan Saya */
+
+.sa-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f0f2f6;
 }
+
+.sa-tabs button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sa-tabs button.active {
+  background: #dce5ff;
+  color: var(--primary);
+}
+
+.sa-levels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-level-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.sa-level-label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sa-level-label.matched {
+  color: #027a48;
+}
+
+.sa-level-label.missing {
+  color: #b42318;
+}
+
+.sa-level-label.cv {
+  color: var(--body);
+}
+
+.sa-level-track {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eaecf0;
+}
+
+.sa-level-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.sa-level-track.matched span {
+  width: 100%;
+  background: var(--success);
+}
+
+.sa-level-track.cv span {
+  width: 100%;
+  background: #b4c4f4;
+}
+
+.sa-level-track.missing span {
+  width: 12%;
+  background: #f97066;
+}
+
+.sa-footnote {
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+/* Rekomendasi */
+
+.sa-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sa-section-heading h2 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 18px;
+}
+
+.sa-section-heading .sa-muted {
+  margin: 0;
+}
+
+.sa-recommend-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sa-recommend-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.sa-recommend-card h3 {
+  margin: 6px 0 0;
+  color: var(--heading);
+  font-size: 15px;
+}
+
+.sa-recommend-card p {
+  margin: 0;
+  color: var(--body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sa-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sa-meta {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.sa-link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sa-link:hover {
+  text-decoration: underline;
+}
+
+/* Riwayat */
 
 .sa-history {
   display: flex;
@@ -255,29 +419,35 @@
   gap: 12px;
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #eaecf0;
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
-  color: #344054;
+  color: var(--text);
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
 
 .sa-history button.active {
-  border-color: #4969d8;
+  border-color: var(--primary);
   background: #f3f6ff;
 }
 
-@media (max-width: 900px) {
-  .sa-header,
-  .sa-picker-row,
-  .sa-score {
-    align-items: stretch;
-    flex-direction: column;
+@media (max-width: 1000px) {
+  .sa-stats,
+  .sa-recommend-grid {
+    grid-template-columns: 1fr;
   }
 
-  .sa-columns {
+  .sa-levels {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .sa-header,
+  .sa-picker-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

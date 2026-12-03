@@ -12,6 +12,7 @@ import {
   listMyJobs,
   getCv,
   matchMyJob,
+  normalizeSkill,
   pruneStoredMatches,
   saveCatalogJob,
   skillAnalysisHref,
@@ -161,8 +162,102 @@ type CvState =
 
 const CATALOG_PREFIX = "catalog:";
 
-function percent(value: number) {
-  return `${Math.round(value * 100)}%`;
+// Backend tidak memberi kategori skill. Skill non-teknis dikenali dari daftar kata kunci ini;
+// sisanya dianggap teknis.
+const SOFT_SKILL_WORDS = [
+  "komunikasi",
+  "communication",
+  "kerja sama",
+  "kerjasama",
+  "teamwork",
+  "kolaborasi",
+  "collaboration",
+  "kepemimpinan",
+  "leadership",
+  "problem solving",
+  "pemecahan masalah",
+  "berpikir kritis",
+  "critical thinking",
+  "manajemen waktu",
+  "time management",
+  "presentasi",
+  "public speaking",
+  "negosiasi",
+  "adaptasi",
+  "adaptability",
+  "kreativitas",
+  "creativity",
+  "interpersonal",
+  "empati",
+  "inisiatif",
+  "teliti",
+  "ketelitian",
+  "detail",
+  "organisasi",
+  "mandiri",
+];
+
+function isSoftSkill(skill: string) {
+  const text = normalizeSkill(skill);
+  return SOFT_SKILL_WORDS.some((word) => text.includes(word));
+}
+
+function scoreBadge(score: number) {
+  if (score >= 75) return { label: "Perkembangan Baik", tone: "good" };
+  if (score >= 50) return { label: "Cukup Sesuai", tone: "fair" };
+  return { label: "Perlu Ditingkatkan", tone: "low" };
+}
+
+function SaIcon({ name }: { name: "refresh" | "target" | "check" | "growth" | "book" }) {
+  const paths: Record<typeof name, ReactNode> = {
+    refresh: (
+      <>
+        <path d="M20 11a8 8 0 0 0-14.9-3.9L3 9" />
+        <path d="M3 4v5h5M4 13a8 8 0 0 0 14.9 3.9L21 15" />
+        <path d="M21 20v-5h-5" />
+      </>
+    ),
+    target: (
+      <>
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="12" cy="12" r="0.5" />
+      </>
+    ),
+    check: (
+      <>
+        <path d="M9 11l3 3 8-8" />
+        <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" />
+      </>
+    ),
+    growth: (
+      <>
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M14 7h7v7" />
+      </>
+    ),
+    book: (
+      <>
+        <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" />
+        <path d="M8 7h7M8 11h5" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
 }
 
 function Sidebar() {
@@ -201,6 +296,8 @@ function Sidebar() {
   );
 }
 
+type SkillRow = { name: string; state: "matched" | "missing" | "cv" };
+
 function SkillAnalysis() {
   const session = useSession();
   const router = useRouter();
@@ -216,6 +313,8 @@ function SkillAnalysis() {
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [skillTab, setSkillTab] = useState<"technical" | "soft">("technical");
+  const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -260,6 +359,10 @@ function SkillAnalysis() {
   const unsavedCatalog = catalog.filter((job) => !savedCatalogIds.has(job.id));
   const selectedJob = myJobs?.find((job) => job.id === selection) ?? null;
   const result = history.find((item) => item.job_id === selection) ?? null;
+  const canRun =
+    cvState.kind === "ready" &&
+    Boolean(selection) &&
+    (Boolean(selectedJob) || selection.startsWith(CATALOG_PREFIX));
 
   async function analyze() {
     if (!session || cvState.kind !== "ready" || !selection) return;
@@ -270,7 +373,10 @@ function SkillAnalysis() {
       if (!job && selection.startsWith(CATALOG_PREFIX)) {
         job = await saveCatalogJob(session.token, selection.slice(CATALOG_PREFIX.length));
         const created = job;
-        setMyJobs((current) => [created, ...(current ?? []).filter((item) => item.id !== created.id)]);
+        setMyJobs((current) => [
+          created,
+          ...(current ?? []).filter((item) => item.id !== created.id),
+        ]);
       }
       if (!job) return;
       const match = await matchMyJob(session.token, job.id, cvState.cv.id);
@@ -286,6 +392,7 @@ function SkillAnalysis() {
       storeMatch(session.account.id, stored);
       setHistory((current) => [stored, ...current.filter((item) => item.job_id !== job.id)]);
       setSelected(job.id);
+      setShowAllRecommendations(false);
       router.replace(skillAnalysisHref(job.id), { scroll: false });
     } catch (error) {
       setRunError(errorText(error));
@@ -299,7 +406,35 @@ function SkillAnalysis() {
   const saved = (myJobs ?? []).filter((job) => job.status === "saved");
   const applied = (myJobs ?? []).filter((job) => job.status === "applied");
   const cvReady = cvState.kind === "ready";
+  const cvSkills = cvReady ? cvState.cv.extracted.skills : [];
   const outdated = result && cvReady && result.cv_id !== cvState.cv.id;
+
+  // Daftar "Tingkat Penguasaan": skill lowongan (dikuasai / perlu ditingkatkan) lalu skill
+  // lain dari CV. Tanpa hasil analisis, hanya skill dari CV yang ditampilkan.
+  const requiredKeys = new Set(
+    result ? [...result.matched_skills, ...result.missing_skills].map(normalizeSkill) : [],
+  );
+  const rows: SkillRow[] = [
+    ...(result?.matched_skills ?? []).map((name) => ({ name, state: "matched" as const })),
+    ...(result?.missing_skills ?? []).map((name) => ({ name, state: "missing" as const })),
+    ...cvSkills
+      .filter((name) => !requiredKeys.has(normalizeSkill(name)))
+      .map((name) => ({ name, state: "cv" as const })),
+  ];
+  const technicalRows = rows.filter((row) => !isSoftSkill(row.name));
+  const softRows = rows.filter((row) => isSoftSkill(row.name));
+  const visibleRows = skillTab === "technical" ? technicalRows : softRows;
+
+  const recommendations = result
+    ? result.missing_skills.map((skill, index) => ({
+        skill,
+        text: result.recommendations[index] ?? `Latih ${skill} melalui proyek kecil.`,
+      }))
+    : [];
+  const shownRecommendations = showAllRecommendations
+    ? recommendations
+    : recommendations.slice(0, 3);
+  const badge = result ? scoreBadge(result.score) : null;
 
   return (
     <main className="dashboard-page">
@@ -310,12 +445,19 @@ function SkillAnalysis() {
           <div>
             <h1>Skill Analysis</h1>
             <p>
-              Bandingkan CV yang sudah kamu konfirmasi dengan kebutuhan lowongan: skor kecocokan,
-              skill yang sudah dikuasai, skill gap, dan saran latihannya.
+              Kenali kemampuan yang kamu miliki dan temukan keahlian yang perlu dikembangkan untuk
+              mencapai tujuan karirmu.
             </p>
           </div>
-          <button type="button" className="sa-secondary" onClick={() => setShowAdd(true)}>
-            + Tambah lowongan sendiri
+          <button
+            type="button"
+            className="sa-primary"
+            onClick={analyze}
+            disabled={running || !canRun}
+            title={!cvReady ? "Konfirmasi CV di My CV terlebih dahulu" : undefined}
+          >
+            <SaIcon name="refresh" />
+            {running ? "Menganalisis..." : "Analisis Ulang CV"}
           </button>
         </header>
 
@@ -327,7 +469,7 @@ function SkillAnalysis() {
                 : "Hasil ekstraksi CV kamu belum dikonfirmasi."}
             </strong>
             <span>
-              Analisis kecocokan memakai skill, pengalaman, dan pendidikan dari CV yang sudah kamu
+              Analisis kemampuan memakai skill, pengalaman, dan pendidikan dari CV yang sudah kamu
               periksa dan konfirmasi.
             </span>
             <Link href="/my-cv">Buka My CV →</Link>
@@ -344,7 +486,11 @@ function SkillAnalysis() {
             <p className="sa-error" role="alert">
               {loadError}
             </p>
-            <button type="button" className="sa-secondary" onClick={() => setReload((v) => v + 1)}>
+            <button
+              type="button"
+              className="sa-secondary"
+              onClick={() => setReload((value) => value + 1)}
+            >
               Coba lagi
             </button>
           </div>
@@ -354,14 +500,15 @@ function SkillAnalysis() {
           </div>
         ) : (
           <section className="sa-card sa-picker" aria-label="Pilih lowongan">
-            <label htmlFor="sa-job">Lowongan yang dianalisis</label>
             <div className="sa-picker-row">
+              <label htmlFor="sa-job">Dibandingkan dengan lowongan</label>
               <select
                 id="sa-job"
                 value={selection}
                 onChange={(event) => {
                   setSelected(event.target.value);
                   setRunError("");
+                  setShowAllRecommendations(false);
                 }}
               >
                 {!selection ? <option value="">Pilih lowongan...</option> : null}
@@ -400,25 +547,33 @@ function SkillAnalysis() {
                   </option>
                 ) : null}
               </select>
-              <button
-                type="button"
-                className="sa-primary"
-                onClick={analyze}
-                disabled={running || !cvReady || !selection || (!selectedJob && !selection.startsWith(CATALOG_PREFIX))}
-              >
-                {running ? "Menganalisis..." : result ? "Analisis ulang" : "Analisis kecocokan"}
+              <button type="button" className="sa-secondary" onClick={() => setShowAdd(true)}>
+                + Lowongan sendiri
               </button>
             </div>
-            {myJobs.length === 0 && unsavedCatalog.length === 0 ? (
-              <p className="sa-muted">
-                Belum ada lowongan. Simpan dari <Link href="/job-vacancies">Job Vacancies</Link>{" "}
-                atau tambahkan lowongan sendiri.
-              </p>
-            ) : null}
-            {cvReady ? (
-              <p className="sa-muted">
-                Memakai CV <strong>{cvState.cv.filename}</strong> (dikonfirmasi,{" "}
-                {cvState.cv.extracted.skills.length} skill).
+            <p className="sa-muted">
+              {cvReady ? (
+                <>
+                  CV: <strong>{cvState.cv.filename}</strong> (dikonfirmasi).{" "}
+                </>
+              ) : null}
+              {result
+                ? `Analisis terakhir ${formatDate(result.analyzed_at)}. Skor = 60% kemiripan isi CV dan lowongan + 40% skill yang terpenuhi.`
+                : selectedJob && selectedJob.required_skills.length === 0
+                  ? "Lowongan ini belum punya daftar skill. Tambahkan skill lewat My Jobs agar bisa dianalisis."
+                  : "Belum ada hasil analisis untuk lowongan ini. Klik Analisis Ulang CV."}
+              {myJobs.length === 0 && unsavedCatalog.length === 0 ? (
+                <>
+                  {" "}
+                  Simpan lowongan dari <Link href="/job-vacancies">Job Vacancies</Link> terlebih
+                  dahulu.
+                </>
+              ) : null}
+            </p>
+            {outdated ? (
+              <p className="sa-warning">
+                Hasil ini dihitung dengan CV lama. Klik &quot;Analisis Ulang CV&quot; untuk memakai CV
+                terbaru.
               </p>
             ) : null}
             {runError ? (
@@ -429,108 +584,132 @@ function SkillAnalysis() {
           </section>
         )}
 
-        {selectedJob && !result && !running ? (
-          <section className="sa-card">
-            <h2>{selectedJob.title}</h2>
-            <p className="sa-muted">
-              Belum ada hasil analisis untuk lowongan ini. Skill yang dibutuhkan:
-            </p>
-            <ul className="sa-chips">
-              {selectedJob.required_skills.map((skill) => (
-                <li key={skill}>{skill}</li>
+        <section className="sa-stats" aria-label="Ringkasan kemampuan">
+          <article className="sa-stat">
+            <span className="sa-stat-icon">
+              <SaIcon name="target" />
+            </span>
+            <h2>Skor Kemampuan</h2>
+            <div className="sa-stat-value">
+              <strong>{result ? `${result.score}%` : "–"}</strong>
+              {badge ? <span className={`sa-badge ${badge.tone}`}>{badge.label}</span> : null}
+            </div>
+            <p>{result ? `Untuk ${result.title}` : "Belum dianalisis"}</p>
+          </article>
+          <article className="sa-stat">
+            <span className="sa-stat-icon">
+              <SaIcon name="check" />
+            </span>
+            <h2>Kemampuan Teridentifikasi</h2>
+            <div className="sa-stat-value">
+              <strong>{cvReady ? cvSkills.length : "–"}</strong>
+            </div>
+            <p>Dari CV-mu</p>
+          </article>
+          <article className="sa-stat">
+            <span className="sa-stat-icon">
+              <SaIcon name="growth" />
+            </span>
+            <h2>Kemampuan Perlu Ditingkatkan</h2>
+            <div className="sa-stat-value">
+              <strong>{result ? result.missing_skills.length : "–"}</strong>
+            </div>
+            <p>Direkomendasikan</p>
+          </article>
+        </section>
+
+        <section className="sa-card" aria-labelledby="sa-skills-title">
+          <h2 id="sa-skills-title">Kemampuan Saya</h2>
+          <div className="sa-tabs" role="tablist" aria-label="Jenis kemampuan">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={skillTab === "technical"}
+              className={skillTab === "technical" ? "active" : ""}
+              onClick={() => setSkillTab("technical")}
+            >
+              Kemampuan Teknis ({technicalRows.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={skillTab === "soft"}
+              className={skillTab === "soft" ? "active" : ""}
+              onClick={() => setSkillTab("soft")}
+            >
+              Kemampuan Non-teknis ({softRows.length})
+            </button>
+          </div>
+
+          <h3>Tingkat Penguasaan</h3>
+          {visibleRows.length > 0 ? (
+            <ul className="sa-levels">
+              {visibleRows.map((row) => (
+                <li key={`${row.state}-${row.name}`}>
+                  <div className="sa-level-head">
+                    <span>{row.name}</span>
+                    <span className={`sa-level-label ${row.state}`}>
+                      {row.state === "matched"
+                        ? "Dikuasai"
+                        : row.state === "missing"
+                          ? "Perlu ditingkatkan"
+                          : "Ada di CV"}
+                    </span>
+                  </div>
+                  <div className={`sa-level-track ${row.state}`} aria-hidden="true">
+                    <span />
+                  </div>
+                </li>
               ))}
             </ul>
-            {selectedJob.required_skills.length === 0 ? (
-              <p className="sa-error">
-                Lowongan ini belum punya daftar skill. Ubah lowongan di My Jobs dan tambahkan skill
-                agar bisa dianalisis.
-              </p>
+          ) : (
+            <p className="sa-muted">
+              {cvReady
+                ? "Belum ada kemampuan di kategori ini."
+                : "Konfirmasi CV untuk melihat kemampuanmu."}
+            </p>
+          )}
+          <p className="sa-muted sa-footnote">
+            &quot;Dikuasai&quot; berarti skill lowongan tercantum di CV terkonfirmasi. Kategori teknis dan
+            non-teknis dikelompokkan otomatis dari nama skill.
+          </p>
+        </section>
+
+        <section className="sa-recommend" aria-labelledby="sa-recommend-title" id="sa-recommendations">
+          <div className="sa-section-heading">
+            <h2 id="sa-recommend-title">Rekomendasi Pengembangan</h2>
+            {recommendations.length > 3 && !showAllRecommendations ? (
+              <span className="sa-muted">3 dari {recommendations.length} rekomendasi</span>
             ) : null}
-          </section>
-        ) : null}
-
-        {result ? (
-          <section className="sa-result" aria-live="polite">
-            <div className="sa-card sa-score">
-              <div
-                className="sa-score-ring"
-                style={{ ["--sa-score" as string]: `${result.score}` }}
-                role="img"
-                aria-label={`Skor kecocokan ${result.score} persen`}
-              >
-                <strong>{result.score}%</strong>
-              </div>
-              <div>
-                <h2>{result.title}</h2>
-                <p className="sa-muted">
-                  {result.organization || "Perusahaan tidak disebutkan"} · dianalisis{" "}
-                  {formatDate(result.analyzed_at)}
-                </p>
-                <dl className="sa-metrics">
-                  <div>
-                    <dt>Kemiripan isi CV dan lowongan</dt>
-                    <dd>{percent(result.semantic_similarity)}</dd>
-                  </div>
-                  <div>
-                    <dt>Skill yang terpenuhi</dt>
-                    <dd>{percent(result.skill_overlap)}</dd>
-                  </div>
-                </dl>
-                <p className="sa-muted sa-formula">
-                  Skor = 60% kemiripan embedding + 40% kecocokan skill.
-                </p>
-                {outdated ? (
-                  <p className="sa-warning">
-                    Hasil ini dihitung dengan CV lama. Klik &quot;Analisis ulang&quot; untuk memakai CV
-                    terbaru.
-                  </p>
-                ) : null}
-              </div>
+          </div>
+          {recommendations.length > 0 ? (
+            <div className="sa-recommend-grid">
+              {shownRecommendations.map((item) => (
+                <article className="sa-recommend-card" key={item.skill}>
+                  <span className="sa-stat-icon">
+                    <SaIcon name="book" />
+                  </span>
+                  <h3>{item.skill}</h3>
+                  <p className={showAllRecommendations ? "" : "sa-clamp"}>{item.text}</p>
+                  <span className="sa-meta">Dibutuhkan untuk {result?.title}</span>
+                  <button
+                    type="button"
+                    className="sa-link"
+                    onClick={() => setShowAllRecommendations((value) => !value)}
+                  >
+                    {showAllRecommendations ? "Ringkas ←" : "Lihat Rekomendasi →"}
+                  </button>
+                </article>
+              ))}
             </div>
-
-            <div className="sa-columns">
-              <div className="sa-card">
-                <h3>Skill yang sudah dikuasai ({result.matched_skills.length})</h3>
-                {result.matched_skills.length ? (
-                  <ul className="sa-chips sa-matched">
-                    {result.matched_skills.map((skill) => (
-                      <li key={skill}>{skill}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="sa-muted">Belum ada skill lowongan yang tercantum di CV kamu.</p>
-                )}
-              </div>
-              <div className="sa-card">
-                <h3>Skill gap ({result.missing_skills.length})</h3>
-                {result.missing_skills.length ? (
-                  <ul className="sa-chips sa-missing">
-                    {result.missing_skills.map((skill) => (
-                      <li key={skill}>{skill}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="sa-muted">Semua skill yang diminta sudah ada di CV kamu.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="sa-card">
-              <h3>Rekomendasi</h3>
-              {result.recommendations.length ? (
-                <ol className="sa-recommendations">
-                  {result.recommendations.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="sa-muted">
-                  Tidak ada skill gap. Lanjutkan dengan latihan wawancara untuk posisi ini.
-                </p>
-              )}
-            </div>
-          </section>
-        ) : null}
+          ) : (
+            <p className="sa-card sa-muted">
+              {result
+                ? "Semua skill yang diminta lowongan ini sudah ada di CV-mu. Lanjutkan dengan latihan wawancara."
+                : "Rekomendasi muncul setelah kamu menganalisis CV terhadap satu lowongan."}
+            </p>
+          )}
+        </section>
 
         {history.length > 1 ? (
           <section className="sa-card">
