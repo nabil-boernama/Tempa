@@ -41,7 +41,27 @@ az network nsg rule create -g Resource_Group_16-18 --nsg-name reguler-kelompok-1
 `infra/azure/cloud-init.yaml` memasang `docker.io`, `docker-compose-v2`, `git`, swap 2 GiB, dan menambahkan
 `azureuser` ke grup docker.
 
-## Deploy dan update
+## Auto-deploy (CD)
+
+Setiap merge/push ke `main` ter-deploy otomatis **setelah job CI Backend dan Frontend sukses**.
+VM menjalankan `deploy/auto-deploy.sh` tiap 2 menit lewat systemd timer
+(`deploy/systemd/tempa-deploy.{service,timer}`): cek commit terbaru `main`, cek status CI lewat
+API GitHub, lalu `git merge --ff-only` dan `docker compose up -d --build`. Commit dengan CI gagal
+dilewati. Tidak perlu membuka SSH untuk GitHub atau secret Azure di repo.
+
+Jarak dari merge sampai live kira-kira: durasi CI (~1 menit) + sampai 2 menit tunggu timer + build
+(~3–6 menit). Saat container diganti, situs bisa 502 beberapa detik.
+
+```bash
+journalctl -u tempa-deploy -f                 # lihat log deploy
+systemctl list-timers tempa-deploy.timer      # jadwal berikutnya
+sudo systemctl start tempa-deploy.service     # paksa cek sekarang
+```
+
+Pasang di VM baru:
+`sudo cp /opt/tempa/deploy/systemd/tempa-deploy.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now tempa-deploy.timer`
+
+## Deploy manual
 
 ```bash
 ssh azureuser@tempa-16.southeastasia.cloudapp.azure.com
